@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { h } from '../ui/dom.js';
 import { createPlane } from '../world/plane.js';
-import { createForest, createHills, createStars, createAurora, createSkyline } from '../world/scenery.js';
+import { createForest, createHills, createStars, createAurora } from '../world/scenery.js';
+import { createOldTownRow, createOlafSpire } from '../world/oldtown.js';
 import { disposeGroup } from '../world/stage.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
@@ -10,6 +11,7 @@ import { sfx, buzz } from '../audio/sfx.js';
 
 const TOUCH_T = 3.0; // segundos até tocar a pista
 const STOP_T = 4.6; // segundos até parar
+const RUNWAY_Y = 0.045; // topo da pista: a origem do jato é a base das rodas
 
 export function createLanding({ stage, ui, manager, content }) {
   const c = content.landing;
@@ -18,9 +20,13 @@ export function createLanding({ stage, ui, manager, content }) {
   const plane = createPlane();
   plane.group.scale.setScalar(0.9);
   group.add(plane.group);
-  const forest = createForest([{ z: -26, count: 30, scale: 2, speed: 1 }]);
+  const forest = createForest([{ z: -30, count: 30, scale: 2.4, speed: 1 }]);
   const aurora = createAurora();
-  group.add(createSkyline(), forest.group, createHills(), createStars(), aurora.group);
+  // Casas da praça da Prefeitura atrás da pista e a torre de Santo Olavo ao fundo.
+  const row = createOldTownRow({ z: -13, repeat: 2 });
+  const olaf = createOlafSpire();
+  olaf.position.set(-6, 0, -22);
+  group.add(row, olaf, forest.group, createHills(), createStars(), aurora.group);
 
   // Pista com luzinhas.
   const runway = new THREE.Mesh(new THREE.BoxGeometry(30, 0.04, 2.4), new THREE.MeshStandardMaterial({ color: 0x4a5266, roughness: 0.8 }));
@@ -52,16 +58,16 @@ export function createLanding({ stage, ui, manager, content }) {
   function path(s) {
     if (s < TOUCH_T) {
       const k = s / TOUCH_T;
-      return { x: -11 + 11 * k, y: 0.78 + 4.2 * (1 - k) ** 2, pitch: -0.18 * (1 - k) + 0.08 * k };
+      return { x: -12 + 12 * k, y: RUNWAY_Y + 4.2 * (1 - k) ** 2, pitch: -0.18 * (1 - k) + 0.08 * k };
     }
     const k = Math.min(1, (s - TOUCH_T) / (STOP_T - TOUCH_T));
     const ease = 1 - (1 - k) ** 2;
-    return { x: 0 + 3.2 * ease, y: 0.78, pitch: 0.04 * (1 - k) };
+    return { x: 0 + 1.2 * ease, y: RUNWAY_Y, pitch: 0.04 * (1 - k) };
   }
 
   return {
     enter() {
-      stage.setCamera([0, 3.2, 12], [1, 1.8, 0]);
+      stage.setCamera([0, 3.4, 15], [0.6, 3.6, -4]);
       stage.scene.add(group);
       ui.append(screen);
       go.addEventListener('click', () => {

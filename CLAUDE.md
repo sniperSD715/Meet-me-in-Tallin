@@ -93,9 +93,12 @@ O plano completo, cena a cena, está em `PLANO.md`.
   ref/jet_export.py`). As texturas originais não vieram (e eram de uma marca
   real), então a pintura da Love Air é feita no shader da fuselagem. O trem de
   pouso só aparece no pouso. Modelos novos: mesmo caminho (GLB -> módulo JS).
+- `world/oldtown.js`: casas da praça da Prefeitura recriadas da foto de
+  referência (rosa, amarela clássica, laranja com empena curva, verde-menta
+  pontuda, creme com mansarda) e a torre de Santo Olavo; tudo juntado por
+  material (poucas chamadas de desenho). Reusar na praça (etapa 4).
 - `world/scenery.js` (floresta
-  nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora,
-  silhueta da cidade velha de Tallinn). Cenas `boarding`, `flight`, `landing`.
+  nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora). Cenas `boarding`, `flight`, `landing`.
   Voo XO 2412 (XO = beijos e abraços; 24/12). Para testar o voo com toque
   emulado, usar eventos de toque (CDP), não mouse.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
