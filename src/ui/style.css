@@ -130,3 +130,163 @@ html, body {
 .btn.tiny { font-size: 14px; min-height: 44px; min-width: 0; padding: 0 14px; }
 .bottom.tight { gap: 8px; }
 .bottom.tight .row { min-height: 0; gap: 8px; }
+
+/* ---------- Cartão de embarque ---------- */
+.hidden-soft { opacity: 0; pointer-events: none !important; transform: translateY(8px); animation: none !important; }
+.btn { transition: transform 0.08s ease, opacity 0.4s ease; }
+
+.screen.boarding { justify-content: space-between; }
+.pass {
+  pointer-events: auto;
+  position: relative;
+  width: min(92vw, 380px);
+  box-sizing: border-box;
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 14px 40px #0009;
+  overflow: hidden;
+  text-align: left;
+}
+.pass-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.pass-airline { font-size: 18px; letter-spacing: 0; }
+.pass-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 6px;
+}
+.pass-city { display: flex; flex-direction: column; }
+.pass-city.right { text-align: right; }
+.pass-city strong { font-size: 44px; line-height: 1; font-weight: 900; color: var(--ink); }
+.pass-city span { font-size: 13px; opacity: 0.7; }
+.pass small { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.55; font-weight: 700; }
+.pass-plane { width: 38px; height: 38px; fill: var(--red); transform: rotate(0deg); }
+.pass-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 10px 20px 16px;
+}
+.pass-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pass-field b { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass-field.wide { grid-column: 1 / -1; }
+.pass-field.love b { color: var(--red); }
+.pass-tear {
+  height: 0;
+  margin: 0 14px;
+  border-top: 3px dashed #d9cbb3;
+  position: relative;
+}
+.pass-tear::before, .pass-tear::after {
+  content: '';
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--night);
+}
+.pass-tear::before { left: -27px; }
+.pass-tear::after { right: -27px; }
+.pass-code { position: relative; padding: 14px 20px 16px; min-height: 92px; }
+.pass-barcode {
+  display: block;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+.pass-barcode svg { width: 100%; height: 100%; fill: var(--ink); }
+.pass-hint { margin: 6px 0 0; font-size: 13px; text-align: center; opacity: 0.6; }
+.pass-message {
+  position: absolute;
+  inset: 14px 20px 16px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--red);
+  opacity: 0;
+  transform: rotateX(90deg);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  cursor: pointer;
+}
+.pass.show-message .pass-barcode, .pass.show-message .pass-hint { opacity: 0; transform: rotateX(90deg); }
+.pass.show-message .pass-message { opacity: 1; transform: none; }
+.pass-stamp {
+  position: absolute;
+  right: 14px;
+  top: 150px;
+  padding: 3px 10px;
+  border: 4px solid #c8283cdd;
+  border-radius: 10px;
+  color: #c8283cdd;
+  font-weight: 900;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  transform: rotate(-14deg) scale(2.2);
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.pass-stamp.in { animation: stamp 0.28s cubic-bezier(.3,1.6,.5,1) forwards; }
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(-14deg) scale(2.2); }
+  to { opacity: 1; transform: rotate(-14deg) scale(1); }
+}
+
+/* ---------- Voo ---------- */
+.screen.flight { touch-action: none; }
+.flight-hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: #0b163399;
+}
+.heart-meter { width: 44px; height: 44px; }
+.heart-outline { fill: #ffffff22; stroke: #fff; stroke-width: 1.4; }
+.heart-fill { fill: #ff4d6d; transition: none; }
+.heart-meter.pop { animation: pop 0.35s ease; }
+@keyframes pop { 50% { transform: scale(1.25); } }
+.ring-count { font-weight: 800; font-size: 17px; }
+.flight-banner {
+  margin: 10px 0 0;
+  font-size: clamp(30px, 9vw, 44px);
+  font-weight: 900;
+  text-shadow: 0 3px 14px #000a;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(.3,1.6,.5,1);
+}
+.flight-banner.in { opacity: 1; transform: none; }
+.btn.skip {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 14px);
+  right: 14px;
+  z-index: 6;
+}
+
+/* ---------- Pouso ---------- */
+.landing-title { font-size: clamp(30px, 9vw, 46px); }
+.landing-sub { font-size: 22px; font-weight: 700; opacity: 0.95; }
+.top { transition: opacity 0.6s ease, transform 0.6s ease; }

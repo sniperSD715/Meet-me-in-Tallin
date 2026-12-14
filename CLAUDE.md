@@ -86,6 +86,11 @@ O plano completo, cena a cena, está em `PLANO.md`.
   - Desempenho: os dois juntos ~120 mil triângulos e ~190 chamadas de desenho.
     TODO na praça: nível de detalhe por distância (esconder cílios, prega,
     brilhos, cadarços de longe) e conferir FPS num celular real.
+- `world/plane.js` (aviãozinho da Love Air) e `world/scenery.js` (floresta
+  nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora,
+  silhueta da cidade velha de Tallinn). Cenas `boarding`, `flight`, `landing`.
+  Voo XO 2412 (XO = beijos e abraços; 24/12). Para testar o voo com toque
+  emulado, usar eventos de toque (CDP), não mouse.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
@@ -109,7 +114,7 @@ ref/avatars/      referências (fora do build)
 - [x] 0 Projeto Vite, content.js, CLAUDE.md, tela azul-noite com neve
 - [x] 1 Máquina de cenas, abertura e convite
 - [x] 2 Avatares
-- [ ] 3 Embarque, voo e pouso
+- [x] 3 Embarque, voo e pouso
 - [ ] 4 Praça e caminhada
 - [ ] 5 Paradas e bilhetes
 - [ ] 6 Pista de gelo e mirante

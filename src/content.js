@@ -37,6 +37,14 @@ export const content = {
   // 3. Cartão de embarque
   boarding: {
     header: 'Boarding pass',
+    airline: 'Love Air',
+    flightLabel: 'Flight',
+    flightNo: 'XO 2412', // XO = beijos e abraços; 24/12
+    fromLabel: 'From',
+    toLabel: 'To',
+    dateLabel: 'Date',
+    gateLabel: 'Gate',
+    gate: 'Snow 1',
     from: 'CNF',
     fromCity: 'Belo Horizonte',
     to: 'TLL',
@@ -61,12 +69,14 @@ export const content = {
     ringsTotal: 12,
     heartFull: 'Heart full!',
     skip: 'Skip',
+    almostThere: 'Almost there...',
   },
 
   // 5. Pouso
   landing: {
     estonian: 'Tere tulemast Tallinna!',
     english: 'Welcome to Tallinn',
+    continue: "Let's go",
   },
 
   // 6. Praça (Raekoja plats)
