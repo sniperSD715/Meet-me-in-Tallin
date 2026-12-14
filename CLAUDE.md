@@ -16,7 +16,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
 
 ## Comandos
 - `npm run dev -- --host` servidor de desenvolvimento acessível na rede
-  (para testar: `?reset` apaga o progresso, `?scene=invite` pula para uma cena,
+  (para testar: `?reset` apaga o progresso, `?scene=invite` ou `#invite` pula para uma cena,
   `?scene=avatars` abre a vitrine dos bonecos)
 - `npm run build` build de produção em `dist/`
 - `npm run preview -- --host` testar o build

@@ -10,7 +10,7 @@ import { createAvatars } from './scenes/avatars.js';
 const stage = createStage(document.getElementById('app'));
 const ui = document.getElementById('ui');
 
-// Para testar: ?reset apaga o progresso; ?scene=invite pula direto para uma cena.
+// Para testar: ?reset apaga o progresso; ?scene=invite (ou #invite) pula direto para uma cena.
 const params = new URLSearchParams(location.search);
 if (params.has('reset')) clearProgress();
 
@@ -20,6 +20,6 @@ const manager = new SceneManager({ stage, ui, content })
   .register(FALLBACK, createComingSoon)
   .register('avatars', createAvatars); // vitrine de desenvolvimento
 
-const jump = params.get('scene');
+const jump = params.get('scene') || decodeURIComponent(location.hash.slice(1));
 const DEV_SCENES = ['avatars'];
 manager.go(jump && (SCENES.includes(jump) || DEV_SCENES.includes(jump)) ? jump : 'opening');
