@@ -22,6 +22,18 @@ arte do Bitmoji. Os prints não entram no git nem no build.
 - Personalidade do avatar: divertida, brincalhona (gosta de fantasia,
   chapéu de festa, óculos escuros).
 
+## Traços das fotos reais (enviadas pelo Daniel; as fotos não ficam no projeto)
+- Daniel: pele clara de tom quente; cabelo castanho-escuro; sobrancelhas
+  grossas e retas; olhos castanhos; bigode cheio ligado a barba curta no queixo
+  e ao longo da mandíbula; rosto oval e longo; magro e alto.
+- Marta: pele bem clara com sardas leves no nariz e nas bochechas; olhos
+  azul-acinzentados; rosto mais arredondado; cabelo loiro mel bem comprido e
+  liso, caindo na frente dos ombros até o peito; bem mais baixa que o Daniel;
+  usa colar com pingente de coração vermelho (às vezes óculos redondos
+  transparentes).
+- Estilo pedido: menos "brinquedo quadrado", mais próximo de avatar 3D de
+  cartoon (proporções mais longas, sombreamento suave), sem copiar o Bitmoji.
+
 ## Figurino de inverno (aprovado pelo Daniel)
 - Daniel: casaco azul-marinho, cachecol creme, gorro cinza, calça cinza,
   tênis brancos. Ecoa o branco e cinza do look dele.

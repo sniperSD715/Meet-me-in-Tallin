@@ -6,9 +6,12 @@ import { disposeGroup } from '../world/stage.js';
 // Vitrine dos avatares (só desenvolvimento): ?scene=avatars
 // Arrastar gira os dois; botões trocam a pose e a distância da câmera.
 
-const NEAR = { position: [0, 2.3, 4.6], target: [0, 1.05, 0] };
-// Câmera prevista para a praça: ~45 graus, perto o bastante para ler os rostos.
-const FAR = { position: [0, 7, 7], target: [0, 0.6, 0] };
+// Vistas: corpo inteiro, rostos de perto e a câmera prevista para a praça (~45°).
+const VIEWS = [
+  { label: 'fullBody', position: [0, 1.5, 4.3], target: [0, 1.0, 0] },
+  { label: 'faces', position: [0, 1.66, 1.9], target: [0, 1.6, 0] },
+  { label: 'gameView', position: [0, 5.5, 5.5], target: [0, 0.9, 0] },
+];
 
 export function createAvatars({ stage, ui, content }) {
   const c = content.dev;
@@ -17,7 +20,7 @@ export function createAvatars({ stage, ui, content }) {
   group.add(couple.group);
 
   let mode = 'idle';
-  let far = false;
+  let view = 0;
   let spin = 0;
   let dragging = false;
   let lastX = 0;
@@ -26,7 +29,7 @@ export function createAvatars({ stage, ui, content }) {
   const buttons = {
     wave: h('button', { class: 'btn small', type: 'button' }, c.wave),
     walk: h('button', { class: 'btn small', type: 'button' }, c.walk),
-    view: h('button', { class: 'btn small ghost', type: 'button' }, c.gameView),
+    view: h('button', { class: 'btn small ghost', type: 'button' }, c[VIEWS[1].label]),
   };
   const screen = h(
     'div',
@@ -44,10 +47,10 @@ export function createAvatars({ stage, ui, content }) {
   }
 
   function toggleView() {
-    far = !far;
-    const cam = far ? FAR : NEAR;
+    view = (view + 1) % VIEWS.length;
+    const cam = VIEWS[view];
     stage.setCamera(cam.position, cam.target);
-    buttons.view.textContent = far ? c.closeUp : c.gameView;
+    buttons.view.textContent = c[VIEWS[(view + 1) % VIEWS.length].label];
   }
 
   const onDown = (e) => {
@@ -64,7 +67,7 @@ export function createAvatars({ stage, ui, content }) {
 
   return {
     enter() {
-      stage.setCamera(NEAR.position, NEAR.target);
+      stage.setCamera(VIEWS[0].position, VIEWS[0].target);
       stage.scene.add(group);
       ui.append(screen);
       buttons.wave.addEventListener('click', () => setMode('wave'));

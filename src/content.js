@@ -173,7 +173,8 @@ content.dev = {
   wave: 'Wave',
   walk: 'Walk together',
   gameView: 'Game view',
-  closeUp: 'Close up',
+  faces: 'Faces',
+  fullBody: 'Full body',
   dragToTurn: 'Drag to turn them around',
 };
 

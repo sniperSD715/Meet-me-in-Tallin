@@ -58,11 +58,15 @@ O plano completo, cena a cena, está em `PLANO.md`.
 - `audio/audio.js`: `unlockAudio()` roda dentro do toque da abertura (iOS);
   o Tone.js é carregado sob demanda (chunk separado) com esse contexto.
 - `world/characters.js`: `createCharacter(DANIEL|MARTA)` e `createCouple()`
-  (poses idle/walk/wave, `holdHands()`). Daniel: casaco azul-marinho, cachecol
-  creme, gorro cinza. Marta: casaco vermelho, cachecol amarelo, gorro creme com
-  pompom. Geometrias e materiais compartilhados (`userData.shared`).
-  Câmera da praça: ~45°, uns 10 unidades dos bonecos (ex.: [0, 7, 7]) para os
-  rostos ficarem legíveis.
+  (poses idle/walk/wave, `holdHands()`). Estilo avatar 3D cartoon suave (pedido
+  do Daniel: nada de bloco quadrado): cabeça = esfera deformada (mandíbula,
+  queixo), olhos com íris e pálpebra que pisca, joelhos e cotovelos, casaco por
+  `LatheGeometry`. Traços em `ref/avatars/REFERENCIA.md`. Daniel: casaco
+  azul-marinho, cachecol creme, gorro cinza, barba curta e bigode. Marta: casaco
+  vermelho com cinto, cachecol amarelo, gorro creme com pompom, cabelo loiro
+  comprido, sardas, colar de coração. Geometrias e materiais compartilhados
+  (`userData.shared`). Câmera da praça: ~45°, uns 8 unidades dos bonecos
+  (ex.: [0, 5.5, 5.5]) para os rostos ficarem legíveis.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
