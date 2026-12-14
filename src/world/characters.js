@@ -11,10 +11,10 @@ export const DANIEL = {
   name: 'daniel',
   style: 'daniel',
   scale: 1,
-  skin: 0xf2c6a5,
+  skin: 0xedb894,
   lips: 0xa65a50,
   hair: 0x2a1c15,
-  beard: 0x33231a,
+  beard: 0x2a1c15,
   brows: 0x271a13,
   iris: 0x6b4426, // castanho
   coat: 0x1f2f5c, // azul-marinho
@@ -26,7 +26,7 @@ export const DANIEL = {
   shoes: 0xf4f4f4, // tênis branco
   soles: 0xd9d9d9,
   // Rosto oval e mais comprido, mandíbula marcada.
-  head: { size: [0.15, 0.205, 0.172], jaw: 0.3, chin: 0.09, cheek: 0.04 },
+  head: { size: [0.152, 0.2, 0.172], jaw: 0.27, chin: 0.07, cheek: 0.05 },
   eyeR: 0.031,
   body: {
     shoulderX: 0.215,
@@ -331,17 +331,60 @@ function buildEyes(spec, head) {
 
 // ---------- rosto ----------
 
-// Barba curta (Daniel): mandíbula, queixo e bigode, com borda suave.
+// Cavanhaque pontudo no queixo, ligado aos cantos da boca por traços finos
+// (como no avatar do Snapchat do Daniel). Sem barba nas bochechas.
+function segDist(x, y, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
 function beardDensity(x, y, z) {
+  if (z < 0.2) return 0;
   const ax = Math.abs(x);
-  const line = -0.3 + 0.48 * ss(0.6, 0.95, ax); // linha da bochecha subindo até a costeleta
-  let t = ss(line + 0.07, line - 0.07, y);
-  const stache = ss(-0.3, -0.35, y) * ss(-0.47, -0.43, y) * ss(0.42, 0.33, ax);
-  t = Math.max(t, stache);
-  const mouth = (x / 0.25) ** 2 + ((y + 0.51) / 0.045) ** 2;
-  t *= ss(0.85, 1.25, mouth);
-  t *= ss(-0.35, 0.0, z); // nada de barba atrás das orelhas
-  return t * 0.96;
+  // Queixo: gota apontando para baixo.
+  const w = 0.2 * ss(-0.98, -0.6, y) + 0.04;
+  let t = ss(1.15, 0.85, (x / w) ** 2 + ((y + 0.75) / 0.17) ** 2);
+  // Tufinho logo abaixo do lábio.
+  t = Math.max(t, ss(0.05, 0.03, ax) * ss(-0.57, -0.6, y));
+  // Traços dos cantos da boca até o queixo.
+  t = Math.max(t, ss(0.035, 0.018, segDist(ax, y, 0.3, -0.47, 0.17, -0.7)));
+  return t * 0.97;
+}
+
+// Boca sorrindo com dentes: formas desenhadas em coordenadas do rosto e
+// "assentadas" na superfície da cabeça.
+function faceShape(spec, shape, lift, color, opts) {
+  const g = new THREE.ShapeGeometry(shape, 24);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = facePoint(spec, p.getX(i), p.getY(i), lift);
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return new THREE.Mesh(shared(g), mat(color, opts));
+}
+
+function buildSmile(spec, head, k) {
+  // k: largura relativa (a da Marta é um pouco menor).
+  const top = -0.44;
+  const mid = -0.475;
+  const bottom = -0.66;
+  const mouth = new THREE.Shape();
+  mouth.moveTo(-0.3 * k, top);
+  mouth.quadraticCurveTo(0, mid - 0.03, 0.3 * k, top);
+  mouth.quadraticCurveTo(0, bottom, -0.3 * k, top);
+  head.add(faceShape(spec, mouth, 0.0035, 0x5c1d1d, { rough: 0.7 }));
+  const teeth = new THREE.Shape();
+  teeth.moveTo(-0.27 * k, top - 0.008);
+  teeth.quadraticCurveTo(0, mid - 0.035, 0.27 * k, top - 0.008);
+  teeth.quadraticCurveTo(0, -0.56, -0.27 * k, top - 0.008);
+  head.add(faceShape(spec, teeth, 0.0045, 0xf8f4ec, { rough: 0.3, glow: 0.12 }));
+  // Lábios: fino em cima, mais cheio embaixo.
+  const upper = [[-0.31, top + 0.004], [-0.15, -0.458], [0, -0.465], [0.15, -0.458], [0.31, top + 0.004]];
+  head.add(tube(upper.map(([a, b]) => facePoint(spec, a * k, b, 0.005)), 0.0038, spec.lips, { rough: 0.4 }));
+  const lower = [[-0.3, top - 0.01], [-0.16, -0.535], [0, -0.558], [0.16, -0.535], [0.3, top - 0.01]];
+  head.add(tube(lower.map(([a, b]) => facePoint(spec, a * k, b, 0.005)), 0.0065, spec.lips, { rough: 0.4 }));
 }
 
 function buildFace(spec, head) {
@@ -391,22 +434,18 @@ function buildFace(spec, head) {
 
   if (daniel) {
     // (barba e cabelo ficam numa casca só, em buildHair)
-    // Volume do bigode.
+    // Bigode fino com as pontas curvadas para cima.
     head.add(
       tube(
-        [[-0.36, -0.47, 0.006], [-0.2, -0.375, 0.011], [0, -0.36, 0.013], [0.2, -0.375, 0.011], [0.36, -0.47, 0.006]].map(([a, b, l]) => facePoint(spec, a, b, l)),
-        0.011,
+        [[-0.4, -0.31], [-0.34, -0.375], [-0.18, -0.395], [0, -0.38], [0.18, -0.395], [0.34, -0.375], [0.4, -0.31]].map(([a, b]) => facePoint(spec, a, b, 0.007)),
+        0.0075,
         spec.beard,
-        { rough: 0.9 },
+        { rough: 0.7 },
       ),
     );
-    // Sorriso fechado: linha da boca curvada para cima e lábio de baixo.
-    head.add(tube([[-0.27, -0.445], [-0.13, -0.49], [0, -0.5], [0.13, -0.49], [0.27, -0.445]].map(([a, b]) => facePoint(spec, a, b, 0.006)), 0.0042, 0x6a332d, skin));
-    head.add(tube([[-0.14, -0.525], [0, -0.545], [0.14, -0.525]].map(([a, b]) => facePoint(spec, a, b, 0.004)), 0.0065, spec.lips, skin));
+    buildSmile(spec, head, 1);
   } else {
-    // Lábios com arco do cupido e sorriso suave.
-    head.add(tube([[-0.23, -0.45], [-0.09, -0.44], [0, -0.452], [0.09, -0.44], [0.23, -0.45]].map(([a, b]) => facePoint(spec, a, b, 0.006)), 0.008, spec.lips, { rough: 0.35 }));
-    head.add(tube([[-0.19, -0.475], [-0.08, -0.52], [0, -0.53], [0.08, -0.52], [0.19, -0.475]].map(([a, b]) => facePoint(spec, a, b, 0.007)), 0.0095, spec.lips, { rough: 0.35 }));
+    buildSmile(spec, head, 0.86);
     // Sardinhas leves no nariz e nas bochechas.
     const freckle = geo('freckle', () => new THREE.SphereGeometry(0.0022, 6, 4));
     [[0.2, -0.08], [0.3, -0.13], [0.38, -0.07], [0.13, -0.03], [0.26, -0.02]].forEach(([fx, fy]) => {
@@ -428,7 +467,7 @@ function buildFace(spec, head) {
 function danielHairDensity(x, y, z) {
   const ax = Math.abs(x);
   const front = ss(0.05, 0.5, z);
-  const hairline = 0.62 - 0.72 * ss(0.55, 0.95, ax); // testa alta, desce nas têmporas
+  const hairline = 0.62 - 0.6 * ss(0.55, 0.95, ax); // testa alta, costeleta curta
   const tFront = ss(hairline - 0.05, hairline + 0.05, y);
   const tBack = ss(-0.62, -0.45, y);
   let t = tBack + (tFront - tBack) * front;
