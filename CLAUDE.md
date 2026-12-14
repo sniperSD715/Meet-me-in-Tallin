@@ -128,7 +128,11 @@ O plano completo, cena a cena, está em `PLANO.md`.
   escondidas (a3, b2, b6, c2, c1) só aparecem se o arquivo existir em
   `public/photos` (`content.square.hiddenPhotos`) e vão para `progress.photos`.
   Interior: ~24k triângulos de produtos + ~12k de atendentes (< 40k).
-  Praça inteira ~230 chamadas de desenho e ~260-290k triângulos.
+  Árvore (`createTree`, o espetáculo da praça): galhos recortados com neve,
+  ~250 bolas de vidro instanciadas, festão dourado e pérolas em espiral, laços,
+  420 luzes que cintilam (Points com shader), estrela com halo, presentes;
+  precisa de `tree.userData.update(t, renderer)`.
+  Praça inteira ~245 chamadas de desenho e ~320k triângulos.
   `?fps` mostra FPS, chamadas e triângulos; em DEV `__squareDebug.go(x, z, yaw, pitch)`
   teleporta o casal e `__squareStats` dá os triângulos por camada.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com

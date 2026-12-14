@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getFlakeTexture } from './snow.js';
 
 // Objetos low-poly de brinquedo, feitos só com geometria em código.
@@ -106,17 +107,10 @@ export function createGiftBox(ticketTexts) {
   lidRibbonB.position.y = 0.21;
   lid.add(lidMesh, lidRibbonA, lidRibbonB);
 
-  // Laço: dois aros inclinados e um nó no meio.
-  const loopGeo = new THREE.TorusGeometry(0.36, 0.11, 12, 32);
-  const loopL = new THREE.Mesh(loopGeo, gold);
-  loopL.position.set(-0.32, 0.72, 0);
-  loopL.rotation.set(0, Math.PI / 2, 0.6);
-  const loopR = new THREE.Mesh(loopGeo, gold);
-  loopR.position.set(0.32, 0.72, 0);
-  loopR.rotation.set(0, Math.PI / 2, -0.6);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), gold);
-  knot.position.y = 0.5;
-  lid.add(loopL, loopR, knot);
+  // Laço pompom: várias pétalas de fita em três camadas, presas no meio.
+  const bow = new THREE.Mesh(pomBowGeometry(), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide }));
+  bow.position.y = 0.43;
+  lid.add(bow);
   group.add(lid);
 
   // Cartão de embarque guardado dentro (sobe ao abrir).
@@ -132,6 +126,58 @@ export function createGiftBox(ticketTexts) {
   }
 
   return { group, lid, ticket };
+}
+
+// Uma pétala do laço: fita (cilindro aberto) em gota, presa no centro,
+// apontando para +z antes de girar.
+function bowLoop(len, width) {
+  // Curva em gota: ponta no nó (origem), redonda na outra ponta (z = len).
+  const N = 36;
+  const pos = [];
+  const idx = [];
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const s2 = Math.sin(t / 2) ** 2;
+    const z = len * s2;
+    const y = len * 0.5 * Math.sin(t) * s2;
+    const w = (width / 2) * (0.45 + 0.55 * s2);
+    pos.push(-w, y, z, w, y, z);
+    if (i < N) {
+      const k = i * 2;
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function pomBowGeometry() {
+  const parts = [];
+  const layers = [
+    { n: 10, len: 0.8, elev: 0.08, w: 0.36 },
+    { n: 9, len: 0.7, elev: 0.5, w: 0.34, off: 0.33 },
+    { n: 7, len: 0.58, elev: 0.9, w: 0.3, off: 0.1 },
+    { n: 5, len: 0.44, elev: 1.25, w: 0.26, off: 0.7 },
+    { n: 3, len: 0.3, elev: 1.5, w: 0.22, off: 0.2 },
+  ];
+  for (const L of layers) {
+    for (let i = 0; i < L.n; i++) {
+      const g = bowLoop(L.len, L.w);
+      g.rotateZ((i % 2 ? 1 : -1) * 0.12); // fita levemente torcida
+      g.rotateX(-L.elev);
+      g.rotateY((i / L.n) * Math.PI * 2 + (L.off ?? 0));
+      g.translate(0, 0.05 + L.elev * 0.06, 0);
+      parts.push(g.toNonIndexed());
+    }
+  }
+  const knot = new THREE.SphereGeometry(0.14, 14, 10).toNonIndexed();
+  knot.deleteAttribute('uv');
+  knot.translate(0, 0.2, 0);
+  parts.push(knot);
+  return mergeGeometries(parts);
 }
 
 // Coração estufado (forma extrudada com chanfro).

@@ -539,6 +539,7 @@ export function createSquare({ stage, ui, manager, content }) {
       couple.update(dt, t);
       placeCamera(false, dt);
 
+      tree.userData.update(t, stage.renderer);
       carousel.update(dt, t);
       crowd.update(dt, t);
       props.update(dt, t, stage.camera.position);

@@ -85,8 +85,8 @@ function ornamentTexture() {
 }
 
 // Lâmpadas coloridas (ou quentes) como pontos brilhantes numa malha só.
-function bulbs(c, points, palette = [0xffd27a]) {
-  const g = new THREE.IcosahedronGeometry(0.07, 1);
+function bulbs(c, points, palette = [0xffd27a], detail = 1) {
+  const g = new THREE.IcosahedronGeometry(0.07, detail);
   points.forEach((p, i) => {
     const gg = g.clone();
     const col = new THREE.Color(palette[i % palette.length]);
@@ -204,41 +204,230 @@ export function createTownHall() {
 
 // ---------- árvore gigante ----------
 
+// Brilho redondo (para luzes que cintilam e o halo da estrela).
+function glowTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.25, 'rgba(255,240,200,0.75)');
+  gr.addColorStop(1, 'rgba(255,220,150,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+}
+
+// Camada da árvore: cone aberto com a borda recortada em pontas de galho.
+function branchTier(r, h, seed) {
+  const seg = 28;
+  const g = new THREE.ConeGeometry(r, h, seg, 3, true);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const ring = Math.round(((h / 2 - y) / h) * 3); // 0 no topo, 3 na borda
+    if (ring === 0) continue;
+    const a = Math.atan2(x, z);
+    const j = Math.round((a / (Math.PI * 2)) * seg);
+    const tip = j % 2 === 0;
+    const wob = 1 + 0.05 * Math.sin(a * 5 + seed);
+    const k = ring === 3 ? (tip ? 1.14 : 0.9) * wob : wob;
+    p.setXYZ(i, x * k, y - (ring === 3 && tip ? 0.18 : 0), z * k);
+  }
+  return g;
+}
+
+// Raio da árvore numa altura (envelope das camadas), para enfeitar por fora.
+function treeRadius(y, height) {
+  const k = THREE.MathUtils.clamp((y - 1.2) / (height - 1.6), 0, 1);
+  return 3.5 * (1 - k) ** 1.05 + 0.25;
+}
+
+// Laço pequeno de veludo para pendurar nos galhos.
+function bowGeometry(s = 1) {
+  const parts = [-1, 1].map((d) => new THREE.SphereGeometry(0.16 * s, 8, 6).scale(1.3, 0.8, 0.45).translate(d * 0.17 * s, 0, 0));
+  parts.push(new THREE.SphereGeometry(0.07 * s, 6, 4));
+  for (const d of [-1, 1]) parts.push(new THREE.BoxGeometry(0.07 * s, 0.32 * s, 0.03 * s).rotateZ(d * 0.35).translate(d * 0.07 * s, -0.17 * s, 0));
+  return mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)).map((x) => (x.deleteAttribute('uv'), x)));
+}
+
+/**
+ * Árvore de Natal da praça: alta, cheia e muito enfeitada (o espetáculo da
+ * praça). Galhos recortados com neve, centenas de bolas de vidro, festão
+ * dourado e fio de pérolas em espiral, laços vermelhos, luzes quentes que
+ * cintilam, estrela grande com halo e presentes na base.
+ * Retorna um Group com userData.update(t, renderer).
+ */
 export function createTree({ height = 13 } = {}) {
   const c = marketCollector();
   box(c, 'plankDark', 0.7, 1.4, 0.7, 0, 0.7, 0);
-  const tiers = 8;
+  const tiers = 11;
   const lights = [];
   for (let i = 0; i < tiers; i++) {
     const k = i / tiers;
-    const r = 3.2 * (1 - k) ** 1.05 + 0.35;
-    const y = 1.2 + k * (height - 2.6);
-    const h = height / tiers + 1.3;
-    c.add(i % 2 ? 'pineDark' : 'pine', new THREE.ConeGeometry(r, h, 16), at(0, y + h / 2, 0));
-    c.add('snow', new THREE.ConeGeometry(r * 0.45, h * 0.25, 16), at(0, y + h * 0.9, 0));
-    // Muitas luzinhas douradas e brancas quentes, como na árvore real da praça.
-    const n = Math.round(34 * (1 - k) + 10);
-    for (let j = 0; j < n; j++) {
-      const a = (j / n) * Math.PI * 2 + i * 0.7;
-      const rr = r * (0.55 + 0.4 * ((j * 7) % 5) / 4);
-      const yy = y + 0.2 + (h * 0.7 * ((j * 3) % 7)) / 7 * (1 - rr / r + 0.3);
-      lights.push([Math.sin(a) * rr, yy, Math.cos(a) * rr]);
-    }
+    const r = 3.3 * (1 - k) ** 1.05 + 0.3;
+    const y = 1.2 + k * (height - 2.8);
+    const h = height / tiers + 1.5;
+    c.add(i % 2 ? 'pineDark' : 'pine', branchTier(r, h, i * 1.7), at(0, y + h / 2, 0, i * 0.37));
+    // Neve nas pontas de cima de cada camada.
+    c.add('snow', new THREE.ConeGeometry(r * 0.42, h * 0.22, 14, 1, true), at(0, y + h * 0.9, 0, i));
   }
-  bulbs(c, lights, [0xffd58a, 0xfff1c9, 0xffc46b, 0xffe7a8]);
-  // Estrela no topo.
+  // Fio de luzes em espiral (lâmpadas fixas, as que piscam vêm depois).
+  const turns = 7;
+  for (let i = 0; i <= 260; i++) {
+    const f = i / 260;
+    const y = 1.0 + f * (height - 1.6);
+    const a = f * turns * Math.PI * 2;
+    const rr = treeRadius(y, height) * 0.98;
+    lights.push([Math.sin(a) * rr, y, Math.cos(a) * rr]);
+  }
+  // Lâmpadas simples: o brilho que pisca por cima esconde as facetas.
+  bulbs(c, lights, [0xffd58a, 0xfff1c9, 0xffc46b, 0xffe7a8], 0);
+
+  // Festão dourado em espiral (no sentido contrário ao das luzes).
+  const garland = [];
+  for (let i = 0; i <= 120; i++) {
+    const f = i / 120;
+    const y = 1.3 + f * (height - 2.4);
+    const a = -f * 4.5 * Math.PI * 2 + 1;
+    const rr = treeRadius(y, height) * 1.02 + 0.06;
+    garland.push(new THREE.Vector3(Math.sin(a) * rr, y - 0.25 * Math.abs(Math.sin(a * 2)), Math.cos(a) * rr));
+  }
+  c.add('gold', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(garland), 320, 0.075, 5), at(0, 0, 0));
+  // Fio de pérolas vermelhas (outra espiral).
+  for (let i = 0; i <= 150; i++) {
+    const f = i / 150;
+    const y = 1.6 + f * (height - 3.2);
+    const a = -f * 4.5 * Math.PI * 2 + 2.6;
+    const rr = treeRadius(y, height) * 1.0 + 0.04;
+    c.add('santaRed', new THREE.IcosahedronGeometry(0.06, 0), at(Math.sin(a) * rr, y - 0.2 * Math.abs(Math.sin(a * 2)), Math.cos(a) * rr));
+  }
+  // Laços de veludo vermelho.
+  const bow = bowGeometry(1.3);
+  for (let i = 0; i < 22; i++) {
+    const f = (i + 0.5) / 22;
+    const y = 2.0 + f * (height - 4);
+    const a = i * 2.4;
+    const rr = treeRadius(y, height) * 0.97 + 0.08;
+    c.add('santaRed', bow.clone(), at(Math.sin(a) * rr, y, Math.cos(a) * rr, a));
+  }
+  // Presentes na base, debaixo dos galhos.
+  const giftColors = ['santaRed', 'gold', 'cream', 'pine', 'santaRed', 'cream', 'gold', 'santaRed', 'cream', 'pineDark', 'gold', 'santaRed'];
+  giftColors.forEach((key, i) => {
+    const a = (i / giftColors.length) * Math.PI * 2 + 0.2;
+    const rr = 2.55 + (i % 3) * 0.28;
+    const w = 0.45 + ((i * 7) % 5) * 0.08;
+    const hh = 0.35 + ((i * 3) % 4) * 0.1;
+    const x = Math.sin(a) * rr;
+    const z = Math.cos(a) * rr;
+    box(c, key, w, hh, w, x, hh / 2, z, a);
+    const rib = key === 'gold' ? 'santaRed' : 'gold';
+    box(c, rib, w + 0.02, hh + 0.02, 0.08, x, hh / 2, z, a);
+    box(c, rib, 0.08, hh + 0.02, w + 0.02, x, hh / 2, z, a);
+    c.add(rib, bowGeometry(0.6), at(x, hh + 0.06, z, a));
+  });
+  // Saia de neve em volta do tronco.
+  c.add('snow', new THREE.CylinderGeometry(3.3, 3.5, 0.12, 28), at(0, 0.06, 0));
+  // Estrela grande no topo.
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    const rr = i % 2 ? 0.32 : 0.75;
+    const rr = i % 2 ? 0.45 : 1.05;
     if (i === 0) s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
     else s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
   }
   s.closePath();
-  const star = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1 });
-  star.translate(0, 0, -0.1);
-  c.add('lamp', star, at(0, height + 0.6, 0));
-  return c.build();
+  const starGeo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 });
+  starGeo.translate(0, 0, -0.11);
+  const group = c.build();
+  const star = new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffc24a, emissiveIntensity: 1.6, metalness: 0.3, roughness: 0.3 }));
+  star.position.y = height + 0.85;
+  group.add(star);
+  const glowTex = glowTexture();
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
+  halo.scale.setScalar(5);
+  halo.position.y = height + 0.85;
+  group.add(halo);
+
+  // Bolas de vidro (um desenho só): vermelhas, douradas, prateadas e algumas azul-gelo.
+  const balls = [];
+  for (let i = 0; i < tiers; i++) {
+    const k = i / tiers;
+    const r = 3.3 * (1 - k) ** 1.05 + 0.3;
+    const y = 1.2 + k * (height - 2.8);
+    const h = height / tiers + 1.5;
+    const n = Math.round(30 * (1 - k) + 6);
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * Math.PI * 2 + i * 0.9 + (j % 2) * 0.13;
+      const f = 0.05 + ((j * 5) % 7) / 7 * 0.45; // fração da altura da camada
+      const rr = r * (1 - f) * 1.03 + 0.05;
+      balls.push({ p: new THREE.Vector3(Math.sin(a) * rr, y + f * h - 0.1, Math.cos(a) * rr), s: 0.75 + ((j * 3) % 5) * 0.12 });
+    }
+  }
+  const BALL_COLORS = [0xc8102e, 0xe8b84a, 0xd8dde6, 0xc8102e, 0xe8b84a, 0x9fd8ff];
+  const ballMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.55 }), balls.length);
+  const m4 = new THREE.Matrix4();
+  const col = new THREE.Color();
+  balls.forEach((b, i) => {
+    m4.makeScale(b.s, b.s, b.s).setPosition(b.p);
+    ballMesh.setMatrixAt(i, m4);
+    ballMesh.setColorAt(i, col.setHex(BALL_COLORS[i % BALL_COLORS.length]));
+  });
+  group.add(ballMesh);
+
+  // Luzes que cintilam: pontos com brilho, cada um no seu ritmo (um desenho só).
+  const TW = 420;
+  const tpos = new Float32Array(TW * 3);
+  const tcol = new Float32Array(TW * 3);
+  const tph = new Float32Array(TW);
+  const pal = [0xffd58a, 0xfff4d6, 0xffc46b, 0xffffff].map((h) => new THREE.Color(h));
+  for (let i = 0; i < TW; i++) {
+    const y = 1.3 + Math.pow(Math.random(), 1.25) * (height - 1.8);
+    const a = Math.random() * Math.PI * 2;
+    const rr = treeRadius(y, height) * (0.85 + Math.random() * 0.2);
+    tpos.set([Math.sin(a) * rr, y, Math.cos(a) * rr], i * 3);
+    pal[i % pal.length].toArray(tcol, i * 3);
+    tph[i] = Math.random();
+  }
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(tpos, 3));
+  tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
+  tg.setAttribute('phase', new THREE.BufferAttribute(tph, 1));
+  const twMat = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, scale: { value: 400 }, map: { value: glowTex } },
+    vertexShader: `
+      attribute vec3 color; attribute float phase;
+      uniform float time; uniform float scale;
+      varying vec3 vC; varying float vA;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float tw = 0.5 + 0.5 * sin(time * (1.5 + phase * 2.0) + phase * 6.2831);
+        vA = 0.35 + 0.65 * tw * tw;
+        vC = color;
+        gl_PointSize = 0.42 * scale * (0.6 + 0.6 * tw) / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform sampler2D map; varying vec3 vC; varying float vA;
+      void main() { float a = texture2D(map, gl_PointCoord).a * vA; gl_FragColor = vec4(vC * a, a); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const twinkles = new THREE.Points(tg, twMat);
+  group.add(twinkles);
+
+  const size = new THREE.Vector2();
+  group.userData.update = (t, renderer) => {
+    twMat.uniforms.time.value = t;
+    if (renderer) twMat.uniforms.scale.value = renderer.getDrawingBufferSize(size).y * 0.5;
+    star.rotation.y = t * 0.6;
+    halo.material.opacity = 0.7 + 0.15 * Math.sin(t * 2.2);
+    halo.scale.setScalar(4.6 + 0.5 * Math.sin(t * 1.7));
+  };
+  return group;
 }
 
 // ---------- barraca de madeira ----------
