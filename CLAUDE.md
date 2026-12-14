@@ -16,6 +16,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
 
 ## Comandos
 - `npm run dev -- --host` servidor de desenvolvimento acessível na rede
+  (para testar: `?reset` apaga o progresso, `?scene=invite` pula para uma cena)
 - `npm run build` build de produção em `dist/`
 - `npm run preview -- --host` testar o build
 
@@ -46,6 +47,18 @@ O plano completo, cena a cena, está em `PLANO.md`.
   no celular e propor um commit.
 - Falar com o Daniel em português.
 
+## Arquitetura
+- `world/stage.js`: palco único (renderer, câmera, chão, luzes, neve). Cada cena
+  põe seus objetos num `THREE.Group` próprio e chama `disposeGroup` ao sair.
+- `sceneManager.js`: cada cena é uma fábrica `(ctx) => { enter, update, exit }`,
+  registrada em `main.js`. `manager.go(nome)` faz fade e troca; `manager.next()`
+  segue a ordem de `SCENES`. Cena ainda não construída cai em `comingSoon`.
+  O progresso (cena atual, bilhetes, fotos) fica no localStorage.
+- `audio/audio.js`: `unlockAudio()` roda dentro do toque da abertura (iOS);
+  o Tone.js é carregado sob demanda (chunk separado) com esse contexto.
+- Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
+  animação de transform quebra o `position: fixed`.
+
 ## Estrutura
 ```
 index.html, CLAUDE.md, PLANO.md
@@ -64,7 +77,7 @@ ref/avatars/      referências (fora do build)
 
 ## Etapas
 - [x] 0 Projeto Vite, content.js, CLAUDE.md, tela azul-noite com neve
-- [ ] 1 Máquina de cenas, abertura e convite
+- [x] 1 Máquina de cenas, abertura e convite
 - [ ] 2 Avatares
 - [ ] 3 Embarque, voo e pouso
 - [ ] 4 Praça e caminhada

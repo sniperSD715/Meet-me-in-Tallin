@@ -1,0 +1,41 @@
+import { loadTone } from './audio.js';
+
+// Efeitos curtos de caixinha de música, compostos em código.
+let bell = null;
+
+async function getBell() {
+  const Tone = await loadTone();
+  if (!bell) {
+    bell = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.003, decay: 0.7, sustain: 0, release: 0.5 },
+    }).toDestination();
+    bell.volume.value = -12;
+  }
+  return { Tone, bell };
+}
+
+function play(notes, gap = 0.11) {
+  getBell()
+    .then(({ Tone, bell: b }) => {
+      const now = Tone.now() + 0.02;
+      notes.forEach((n, i) => b.triggerAttackRelease(n, '8n', now + i * gap));
+    })
+    .catch(() => {});
+}
+
+export const sfx = {
+  open: () => play(['G5', 'C6', 'E6', 'G6'], 0.09),
+  tap: () => play(['E6'], 0),
+  dodge: () => play(['A5', 'E5'], 0.07),
+  yes: () => play(['C6', 'E6', 'G6', 'C7'], 0.12),
+};
+
+// Vibração curta (Android; o iPhone ignora).
+export function buzz(pattern = 20) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* sem vibração */
+  }
+}

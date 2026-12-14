@@ -27,6 +27,7 @@ export const content = {
   // 2. Convite
   invite: {
     greeting: 'Tere, Marta!',
+    // Exemplo: o Daniel pode reescrever.
     question: 'Will you go on a Christmas date with me in Tallinn?',
     yes: 'Yes',
     thinkAgain: 'Think again',
@@ -163,6 +164,12 @@ export const content = {
     notesTitle: 'Notes',
     noteLocked: 'Not found yet',
   },
+};
+
+// Textos de desenvolvimento (cenas ainda não construídas). Some no jogo final.
+content.dev = {
+  comingSoon: 'To be continued...',
+  restart: 'Start over',
 };
 
 export default content;
