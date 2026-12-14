@@ -37,6 +37,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
   gorro. Os prints em `ref/avatars/` servem só de referência de cabelo, pele,
   roupa e traços; recriar do zero em 3D. Não copiar a arte do Bitmoji.
   `ref/` nunca entra no build (não importar de `src/`, não mover para `public/`).
+  Traços resumidos em `ref/avatars/REFERENCIA.md`; as imagens são ignoradas pelo git.
 - Música: caixinha de música de "O Tannenbaum" (domínio público) composta em
   código com Tone.js. Nenhuma música gravada de terceiros.
 - Página com noindex (`<meta name="robots">`, `public/robots.txt`,

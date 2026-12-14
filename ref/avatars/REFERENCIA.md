@@ -1,0 +1,31 @@
+# Referência dos personagens (para a etapa 2)
+
+Tirado dos prints do Bitmoji só como referência de cabelo, pele, roupa e
+traços. Os bonecos são recriados do zero em 3D low-poly, no estilo do jogo:
+fofinhos, cabeça grande, olhos simples. Nada de copiar formas, proporções ou
+arte do Bitmoji. Os prints não entram no git nem no build.
+
+## Daniel
+- Cabelo: castanho bem escuro, quase preto, curto, um pouco ondulado,
+  penteado para cima e para trás.
+- Pele: clara a média, tom quente (pêssego).
+- Rosto: sobrancelhas grossas e escuras, olhos castanhos, sorriso largo.
+- Barba: bigode fino com as pontas levemente curvadas + cavanhaque no queixo.
+- Roupa no dia a dia: camisa social branca, calça cargo cinza-clara, tênis
+  branco.
+
+## Marta
+- Cabelo: loiro (mel/dourado), comprido, liso, repartido no meio,
+  descendo abaixo dos ombros.
+- Pele: clara.
+- Rosto: sobrancelhas castanho-claras, sorriso grande e aberto.
+- Personalidade do avatar: divertida, brincalhona (gosta de fantasia,
+  chapéu de festa, óculos escuros).
+
+## Proposta de figurino de inverno (para validar com o Daniel)
+- Daniel: casaco verde-escuro, cachecol creme, gorro cinza, calça cinza,
+  botas/tênis brancos. Ecoa o branco e cinza do look dele.
+- Marta: casaco vermelho, cachecol amarelo, gorro creme com pompom, cabelo
+  loiro saindo do gorro. Ecoa o vermelho e amarelo do avatar dela.
+- Extra opcional (etapa 9): uma coroa dourada de brinquedo para ele e um
+  chapéu de festa de bolinhas para ela, como piada interna, feitos do zero.
