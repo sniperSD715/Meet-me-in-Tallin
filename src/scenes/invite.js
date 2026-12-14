@@ -24,7 +24,7 @@ export function createInvite({ stage, ui, manager, content }) {
   // Coraçõezinhos da comemoração (geometria compartilhada).
   const smallGeo = createHeartGeometry(0.28);
   const smallMats = [0xe0384f, 0xff7a95, 0xf2c14e].map(
-    (color) => new THREE.MeshLambertMaterial({ color, flatShading: true }),
+    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.4 }),
   );
   const flyers = [];
 

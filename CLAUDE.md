@@ -25,8 +25,11 @@ O plano completo, cena a cena, está em `PLANO.md`.
 - Celular em pé primeiro, botões grandes (alvo mínimo de 48 px).
 - Carregar em menos de 5 s no 4G: bundle enxuto, sem assets pesados,
   geometria e texturas geradas em código sempre que possível.
-- Resolução de renderização limitada (pixel ratio no máximo 1.5),
-  sem sombras caras, rodar liso num celular de 3 anos.
+- Resolução de renderização limitada (pixel ratio até 2 e no máximo ~2,4 milhões
+  de pixels, com antialias), sem sombras caras, rodar liso num celular de 3 anos.
+- Visual polido e claro (pedido do Daniel): nada facetado/pixelado; materiais
+  PBR com luz ambiente gerada em código (RoomEnvironment), tone mapping neutro,
+  céu em degradê azul. Nada de cena escura.
 - Todo texto da tela vem de `src/content.js`. Nada de texto fixo nas cenas.
 - Texto na tela em inglês, com toques de estoniano ("Tere",
   "Tere tulemast Tallinna", "Häid jõule").

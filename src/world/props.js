@@ -3,13 +3,13 @@ import { getFlakeTexture } from './snow.js';
 
 // Objetos low-poly de brinquedo, feitos só com geometria em código.
 
-const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, ...extra });
 
 // Caixa de presente com tampa separada (a tampa voa ao abrir).
 export function createGiftBox() {
   const group = new THREE.Group();
   const red = mat(0xc8283c);
-  const gold = mat(0xf2c14e);
+  const gold = mat(0xf2c14e, { roughness: 0.3, metalness: 0.35 });
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 2), red);
   body.position.y = 0.8;
@@ -32,14 +32,14 @@ export function createGiftBox() {
   lid.add(lidMesh, lidRibbonA, lidRibbonB);
 
   // Laço: dois aros inclinados e um nó no meio.
-  const loopGeo = new THREE.TorusGeometry(0.36, 0.11, 5, 10);
+  const loopGeo = new THREE.TorusGeometry(0.36, 0.11, 12, 32);
   const loopL = new THREE.Mesh(loopGeo, gold);
   loopL.position.set(-0.32, 0.72, 0);
   loopL.rotation.set(0, Math.PI / 2, 0.6);
   const loopR = new THREE.Mesh(loopGeo, gold);
   loopR.position.set(0.32, 0.72, 0);
   loopR.rotation.set(0, Math.PI / 2, -0.6);
-  const knot = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), gold);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), gold);
   knot.position.y = 0.5;
   lid.add(loopL, loopR, knot);
   group.add(lid);
@@ -60,8 +60,8 @@ export function createHeartGeometry(size = 1) {
     bevelEnabled: true,
     bevelThickness: 0.18,
     bevelSize: 0.16,
-    bevelSegments: 2,
-    curveSegments: 7,
+    bevelSegments: 5,
+    curveSegments: 28,
   });
   geo.center();
   geo.scale(size, size, size);
