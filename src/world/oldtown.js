@@ -26,7 +26,8 @@ const MATS = {
 };
 
 // Coletor: geometrias por material, juntadas no fim.
-function collector() {
+export function collector(extra = {}) {
+  // extra: { chave: () => material } para materiais além dos de MATS.
   const bins = new Map();
   const wall = new Map(); // materiais de fachada por cor
   return {
@@ -47,7 +48,7 @@ function collector() {
       for (const [key, geos] of bins) {
         const material = key.startsWith('wall-')
           ? new THREE.MeshStandardMaterial({ color: wall.get(key), roughness: 0.85 })
-          : MATS[key]();
+          : (extra[key] ?? MATS[key])();
         const merged = mergeGeometries(geos);
         merged.computeVertexNormals();
         group.add(new THREE.Mesh(merged, material));
@@ -58,15 +59,15 @@ function collector() {
 }
 
 const M = new THREE.Matrix4();
-const at = (x, y, z, ry = 0, rz = 0, rx = 0) =>
+export const at = (x, y, z, ry = 0, rz = 0, rx = 0) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1));
 
-function box(c, key, w, h, d, x, y, z, ry = 0, rz = 0, rx = 0) {
+export function box(c, key, w, h, d, x, y, z, ry = 0, rz = 0, rx = 0) {
   c.add(key, new THREE.BoxGeometry(w, h, d), at(x, y, z, ry, rz, rx));
 }
 
 // Janela com moldura branca, vidro aceso e cruzeta.
-function windowAt(c, x, y, z, w = 0.62, h = 0.95, lit = true) {
+export function windowAt(c, x, y, z, w = 0.62, h = 0.95, lit = true) {
   box(c, 'white', w + 0.14, h + 0.14, 0.06, x, y, z);
   box(c, lit ? 'glass' : 'glassDark', w, h, 0.05, x, y, z + 0.02);
   box(c, 'white', 0.05, h, 0.05, x, y, z + 0.05);

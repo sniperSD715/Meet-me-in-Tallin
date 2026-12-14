@@ -101,6 +101,15 @@ O plano completo, cena a cena, está em `PLANO.md`.
   nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora). Cenas `boarding`, `flight`, `landing`.
   Voo XO 2412 (XO = beijos e abraços; 24/12). Para testar o voo com toque
   emulado, usar eventos de toque (CDP), não mouse.
+- `world/market.js`: Prefeitura gótica com a torre fina, árvore gigante,
+  barracas (placa com texto do content), carrossel, casinha do Papai Noel e
+  placas de saída. Cena `square`: joystick nipplejs (e setas/WASD no
+  computador), casal de mãos dadas, câmera atrás e acima, caminho de luzinhas
+  até o objetivo. Objetivos em ordem: glogi, gingerbread, tree, carousel
+  (opcional: dá para ir direto à pista), rink, viewpoint. `progress.squareStep`
+  guarda o próximo; cada parada volta para `square` com `manager.go('square')`.
+  Avatares com `setFar(true)` na praça (escondem peças minúsculas). Praça com
+  os dois: ~200 chamadas de desenho, ~140 mil triângulos.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
@@ -125,7 +134,7 @@ ref/avatars/      referências (fora do build)
 - [x] 1 Máquina de cenas, abertura e convite
 - [x] 2 Avatares
 - [x] 3 Embarque, voo e pouso
-- [ ] 4 Praça e caminhada
+- [x] 4 Praça e caminhada
 - [ ] 5 Paradas e bilhetes
 - [ ] 6 Pista de gelo e mirante
 - [ ] 7 Pergunta final e tela final

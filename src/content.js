@@ -83,6 +83,7 @@ export const content = {
   square: {
     placeName: 'Raekoja plats',
     joystickHint: 'Drag to walk together',
+    goalIcon: '★',
     goals: {
       glogi: 'Find the glögi stall',
       gingerbread: 'Visit the piparkoogid stall',

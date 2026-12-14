@@ -9,6 +9,7 @@ import { createAvatars } from './scenes/avatars.js';
 import { createBoarding } from './scenes/boarding.js';
 import { createFlight } from './scenes/flight.js';
 import { createLanding } from './scenes/landing.js';
+import { createSquare } from './scenes/square.js';
 
 const stage = createStage(document.getElementById('app'));
 const ui = document.getElementById('ui');
@@ -24,6 +25,7 @@ const manager = new SceneManager({ stage, ui, content })
   .register('boarding', createBoarding)
   .register('flight', createFlight)
   .register('landing', createLanding)
+  .register('square', createSquare)
   .register(FALLBACK, createComingSoon)
   .register('avatars', createAvatars); // vitrine de desenvolvimento
 

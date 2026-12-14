@@ -70,10 +70,30 @@ export function createCouple() {
     daniel.av.hands.R.set(1.0, 0, 0.6);
   }
 
+  // Nível de detalhe: de longe, as peças minúsculas (cílios, brilhos, botões,
+  // cadarços, sardas...) somem; poupa chamadas de desenho sem diferença visível.
+  group.updateMatrixWorld(true);
+  const tiny = [];
+  const sphere = new THREE.Sphere();
+  const scale = new THREE.Vector3();
+  group.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    sphere.copy(o.geometry.boundingSphere);
+    o.getWorldScale(scale);
+    if (sphere.radius * Math.max(scale.x, scale.y, scale.z) < 0.03) tiny.push(o);
+  });
+  let far = false;
+
   return {
     group,
     marta,
     daniel,
+    setFar(on) {
+      if (on === far) return;
+      far = on;
+      for (const o of tiny) o.visible = !on;
+    },
     get mode() {
       return mode;
     },
