@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import jetUrl from '../assets/models/jet.glb';
 
 // Jato da "Love Air": modelo low-poly enviado pelo Daniel (convertido de .blend
 // para GLB por ref/jet_export.py). O nariz aponta para +x, as asas ficam no
@@ -10,9 +9,16 @@ import jetUrl from '../assets/models/jet.glb';
 
 const SCALE = 0.2; // ~2,6 unidades de comprimento, como o aviãozinho anterior
 
+// O modelo vem num módulo JS (base64, gerado por ref/glb_to_js.mjs), carregado
+// sob demanda num pedaço separado do bundle.
 let jetPromise = null;
 export function preloadPlane() {
-  if (!jetPromise) jetPromise = new GLTFLoader().loadAsync(jetUrl);
+  if (!jetPromise) {
+    jetPromise = import('../assets/models/jet.js').then(({ default: b64 }) => {
+      const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      return new GLTFLoader().parseAsync(bin.buffer, '');
+    });
+  }
   return jetPromise;
 }
 
