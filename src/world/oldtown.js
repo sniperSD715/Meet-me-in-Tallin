@@ -13,6 +13,7 @@ const MATS = {
   glassDark: () => new THREE.MeshStandardMaterial({ color: 0x24304a, emissive: 0x2a3550, emissiveIntensity: 0.3, roughness: 0.25 }),
   roof: () => new THREE.MeshStandardMaterial({ color: 0xb4452c, roughness: 0.75 }),
   roofDark: () => new THREE.MeshStandardMaterial({ color: 0x8e3220, roughness: 0.8 }),
+  snowRoof: () => new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 }),
   snow: () => new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9 }),
   green: () => new THREE.MeshStandardMaterial({ color: 0x2f7a62, roughness: 0.55 }),
   door: () => new THREE.MeshStandardMaterial({ color: 0x3f8a6c, roughness: 0.5 }),
@@ -30,10 +31,14 @@ export function collector(extra = {}) {
   // extra: { chave: () => material } para materiais além dos de MATS.
   const bins = new Map();
   const wall = new Map(); // materiais de fachada por cor
-  return {
+  const api = {
+    base: null, // matriz extra (posição/rotação do grupo de casas ou da barraca)
+    winter: false, // telhados cobertos de neve
     add(key, geo, matrix) {
+      if (api.winter && (key === 'roof' || key === 'roofDark')) key = 'snowRoof';
       const g = geo.index ? geo.toNonIndexed() : geo.clone();
       if (matrix) g.applyMatrix4(matrix);
+      if (api.base) g.applyMatrix4(api.base);
       for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
       if (!bins.has(key)) bins.set(key, []);
       bins.get(key).push(g);
@@ -56,6 +61,7 @@ export function collector(extra = {}) {
       return group;
     },
   };
+  return api;
 }
 
 const M = new THREE.Matrix4();
@@ -310,5 +316,28 @@ export function createOlafSpire() {
   c.add('green', new THREE.ConeGeometry(0.9, 9, 8), at(0, 18.8, 0));
   c.add('snow', new THREE.ConeGeometry(0.42, 2.2, 8), at(0, 21.8, 0));
   for (let i = 0; i < 4; i++) windowAt(c, Math.sin((i * Math.PI) / 2) * 0, 8 + (i % 2) * 2, 1.32, 0.4, 1.2, i % 2 === 0);
+  return c.build();
+}
+
+/**
+ * Várias fileiras de casas numa malha só por material.
+ * rows: [{ x, z, ry, repeat, shift }] (cada fileira centrada no seu ponto,
+ * fachadas olhando para +z antes da rotação ry). winter: telhados nevados.
+ */
+export function createOldTown(rows, { winter = true } = {}) {
+  const c = collector();
+  c.winter = winter;
+  for (const r of rows) {
+    c.base = new THREE.Matrix4().compose(new THREE.Vector3(r.x, 0, r.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r.ry ?? 0, 0)), new THREE.Vector3(1, 1, 1));
+    const seq = [];
+    for (let k = 0; k < (r.repeat ?? 1); k++) for (let i = 0; i < ORDER.length; i++) seq.push((i + k * 2 + (r.shift ?? 0)) % ORDER.length);
+    const total = seq.reduce((s, i) => s + WIDTHS[i] + 0.05, 0);
+    let x = -total / 2;
+    for (const i of seq) {
+      ORDER[i](c, x + WIDTHS[i] / 2, 0);
+      x += WIDTHS[i] + 0.05;
+    }
+  }
+  c.base = null;
   return c.build();
 }

@@ -84,6 +84,7 @@ export const content = {
     placeName: 'Raekoja plats',
     joystickHint: 'Drag to walk together',
     goalIcon: '★',
+    rotateHint: 'Drag on the right side to look around',
     goals: {
       glogi: 'Find the glögi stall',
       gingerbread: 'Visit the piparkoogid stall',

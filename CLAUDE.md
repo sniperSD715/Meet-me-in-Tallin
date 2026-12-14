@@ -101,15 +101,17 @@ O plano completo, cena a cena, está em `PLANO.md`.
   nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora). Cenas `boarding`, `flight`, `landing`.
   Voo XO 2412 (XO = beijos e abraços; 24/12). Para testar o voo com toque
   emulado, usar eventos de toque (CDP), não mouse.
-- `world/market.js`: Prefeitura gótica com a torre fina, árvore gigante,
-  barracas (placa com texto do content), carrossel, casinha do Papai Noel e
-  placas de saída. Cena `square`: joystick nipplejs (e setas/WASD no
-  computador), casal de mãos dadas, câmera atrás e acima, caminho de luzinhas
-  até o objetivo. Objetivos em ordem: glogi, gingerbread, tree, carousel
-  (opcional: dá para ir direto à pista), rink, viewpoint. `progress.squareStep`
-  guarda o próximo; cada parada volta para `square` com `manager.go('square')`.
-  Avatares com `setFar(true)` na praça (escondem peças minúsculas). Praça com
-  os dois: ~200 chamadas de desenho, ~140 mil triângulos.
+- `world/market.js` e cena `square`: praça recriada das fotos de referência do
+  mercado de Natal de Tallinn — barracas de madeira com telhado nevado em
+  fileiras (`createStalls`, uma malha só), árvore alta de luzes douradas,
+  varais de luz do topo da árvore até as barracas, palco iluminado, Prefeitura
+  gótica, casas com telhados nevados nos quatro lados (`createOldTown`), torre de
+  Santo Olavo, carrossel, casinha do Papai Noel, público passeando (instanciado).
+  Joystick no lado esquerdo; arrastar no lado direito gira a câmera (Q/E no
+  computador); o movimento é relativo à câmera; a câmera não entra nas casas.
+  Clima 'evening' (`stage.setMood`). Objetivos: glogi, gingerbread, tree,
+  carousel (opcional), rink, viewpoint; `progress.squareStep` guarda o próximo.
+  Avatares com `setFar(true)`. ~150 chamadas de desenho.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 

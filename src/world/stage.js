@@ -68,7 +68,8 @@ export function createStage(container) {
 
   // Noite clara de mercado de Natal: céu azul, luz quente principal
   // (como das luzinhas) e luz fria de preenchimento pela frente.
-  scene.add(new THREE.HemisphereLight(0xc4d6ff, 0x46557f, 1.0));
+  const hemi = new THREE.HemisphereLight(0xc4d6ff, 0x46557f, 1.0);
+  scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffe3bd, 1.9);
   key.position.set(4, 9, 7);
   scene.add(key);
@@ -108,11 +109,30 @@ export function createStage(container) {
     renderer.render(scene, camera);
   });
 
+  // Climas: 'bright' (padrão, claro) e 'evening' (mais quente e um pouco mais
+  // baixo, para as luzinhas do mercado brilharem como nas fotos).
+  const MOODS = {
+    bright: { exp: 1.05, hemi: [0xc4d6ff, 0x46557f, 1.0], key: [0xffe3bd, 1.9], fill: 0.7, env: 0.4 },
+    evening: { exp: 0.95, hemi: [0xb9c6ff, 0x5a4a5a, 0.75], key: [0xffc98a, 1.5], fill: 0.45, env: 0.3 },
+  };
+  function setMood(name = 'bright') {
+    const m = MOODS[name] ?? MOODS.bright;
+    renderer.toneMappingExposure = m.exp;
+    hemi.color.setHex(m.hemi[0]);
+    hemi.groundColor.setHex(m.hemi[1]);
+    hemi.intensity = m.hemi[2];
+    key.color.setHex(m.key[0]);
+    key.intensity = m.key[1];
+    fill.intensity = m.fill;
+    scene.environmentIntensity = m.env;
+  }
+
   return {
     renderer,
     scene,
     camera,
     setCamera,
+    setMood,
     onUpdate(fn) {
       updaters.add(fn);
       return () => updaters.delete(fn);

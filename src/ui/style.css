@@ -308,3 +308,7 @@ html, body {
   box-shadow: 0 6px 18px #0006;
 }
 .goal-star { color: var(--gold-dark); font-size: 20px; }
+.joy-zone.left { right: 45%; }
+.joy-zone.right { left: 55%; cursor: grab; }
+.hint-row { display: flex; justify-content: space-between; gap: 16px; width: 100%; }
+.hint-row .hint { flex: 1; font-size: 13px; }

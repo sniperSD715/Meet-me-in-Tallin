@@ -40,7 +40,9 @@ function marketCollector() {
   c.addColored = (key, geo, m) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.applyMatrix4(m);
+    if (c.base) g.applyMatrix4(c.base);
     g.deleteAttribute('uv');
+    g.deleteAttribute('normal');
     colored.push(g);
   };
   const build = c.build;
@@ -137,29 +139,28 @@ export function createTownHall() {
 
 // ---------- árvore gigante ----------
 
-export function createTree({ height = 10 } = {}) {
+export function createTree({ height = 13 } = {}) {
   const c = marketCollector();
-  box(c, 'plankDark', 0.6, 1.2, 0.6, 0, 0.6, 0);
-  const tiers = 6;
+  box(c, 'plankDark', 0.7, 1.4, 0.7, 0, 0.7, 0);
+  const tiers = 8;
   const lights = [];
-  const balls = [];
   for (let i = 0; i < tiers; i++) {
     const k = i / tiers;
-    const r = 3.6 * (1 - k) + 0.5;
-    const y = 1 + k * (height - 2.4);
-    const h = height / tiers + 1.2;
-    c.add(i % 2 ? 'pineDark' : 'pine', new THREE.ConeGeometry(r, h, 14), at(0, y + h / 2, 0));
-    c.add('snow', new THREE.ConeGeometry(r * 0.5, h * 0.3, 14), at(0, y + h * 0.88, 0));
-    // Luzinhas em espiral e bolas na borda de cada camada.
-    for (let j = 0; j < 18; j++) {
-      const a = (j / 18) * Math.PI * 2 + i * 0.6;
-      lights.push([Math.sin(a) * r * 0.92, y + 0.25 + (j % 3) * 0.15, Math.cos(a) * r * 0.92]);
-      if (j % 3 === 0) balls.push([Math.sin(a + 0.3) * r * 0.85, y + 0.5, Math.cos(a + 0.3) * r * 0.85, j]);
+    const r = 3.2 * (1 - k) ** 1.05 + 0.35;
+    const y = 1.2 + k * (height - 2.6);
+    const h = height / tiers + 1.3;
+    c.add(i % 2 ? 'pineDark' : 'pine', new THREE.ConeGeometry(r, h, 16), at(0, y + h / 2, 0));
+    c.add('snow', new THREE.ConeGeometry(r * 0.45, h * 0.25, 16), at(0, y + h * 0.9, 0));
+    // Muitas luzinhas douradas e brancas quentes, como na árvore real da praça.
+    const n = Math.round(34 * (1 - k) + 10);
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * Math.PI * 2 + i * 0.7;
+      const rr = r * (0.55 + 0.4 * ((j * 7) % 5) / 4);
+      const yy = y + 0.2 + (h * 0.7 * ((j * 3) % 7)) / 7 * (1 - rr / r + 0.3);
+      lights.push([Math.sin(a) * rr, yy, Math.cos(a) * rr]);
     }
   }
-  bulbs(c, lights, FESTIVE);
-  const ballGeo = new THREE.SphereGeometry(0.2, 12, 8);
-  balls.forEach(([x, y, z, j]) => c.add(j % 2 ? 'santaRed' : 'gold', ballGeo, at(x, y, z)));
+  bulbs(c, lights, [0xffd58a, 0xfff1c9, 0xffc46b, 0xffe7a8]);
   // Estrela no topo.
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
@@ -171,7 +172,7 @@ export function createTree({ height = 10 } = {}) {
   s.closePath();
   const star = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1 });
   star.translate(0, 0, -0.1);
-  c.add('lamp', star, at(0, height + 0.9, 0));
+  c.add('lamp', star, at(0, height + 0.6, 0));
   return c.build();
 }
 
@@ -359,4 +360,164 @@ export function createSignpost(text, dir = -1) {
   label.scale.x = dir < 0 ? -1 : 1; // o texto não fica espelhado
   group.add(board);
   return group;
+}
+
+// ---------- conjunto de barracas (uma malha só por material) ----------
+
+// Uma barraca dentro de um coletor já posicionado (c.base).
+function stallInto(c) {
+  const W = 3;
+  const D = 2.4;
+  const H = 2.3;
+  box(c, 'plankDark', W, H, D, 0, H / 2, -D / 2);
+  for (let i = 0; i < 7; i++) box(c, 'plank', 0.05, H, 0.04, -W / 2 + 0.2 + i * 0.43, H / 2, 0.02);
+  box(c, 'arch', W - 0.5, 1.05, 0.1, 0, 1.7, 0.0); // balcão iluminado por dentro
+  box(c, 'plank', W + 0.2, 0.12, 0.6, 0, 1.12, 0.25);
+  // Telhado grosso de neve (como nas fotos: as barracas ficam brancas por cima).
+  const s = new THREE.Shape();
+  s.moveTo(-D / 2 - 0.45, 0);
+  s.lineTo(-D / 2 - 0.45, 0.18);
+  s.lineTo(0, 1.25);
+  s.lineTo(D / 2 + 0.45, 0.18);
+  s.lineTo(D / 2 + 0.45, 0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: W + 0.5, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
+  g.translate(0, 0, -(W + 0.5) / 2);
+  c.add('snow', g, at(0, H, -D / 2, Math.PI / 2));
+  box(c, 'plankDark', W + 0.6, 0.12, 0.1, 0, H + 0.02, 0.45);
+  // Luzinhas quentes na beira do telhado.
+  const pts = [];
+  for (let i = 0; i <= 10; i++) pts.push([-W / 2 - 0.2 + ((W + 0.4) * i) / 10, H - 0.08 - 0.1 * Math.sin((i / 10) * Math.PI * 4) ** 2, 0.5]);
+  bulbs(c, pts, [0xffd27a, 0xfff0c4]);
+}
+
+/**
+ * stalls: [{ x, z, ry, sign }] — olham para +z antes de ry. Placas com texto
+ * (do content.js) ficam como malhas próprias.
+ */
+export function createStalls(stalls) {
+  const c = marketCollector();
+  const signs = [];
+  for (const st of stalls) {
+    c.base = new THREE.Matrix4().compose(new THREE.Vector3(st.x, 0, st.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, st.ry, 0)), new THREE.Vector3(1, 1, 1));
+    stallInto(c);
+    if (st.sign) signs.push(st);
+  }
+  c.base = null;
+  const group = c.build();
+  for (const st of signs) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(st.sign), transparent: true }));
+    const holder = new THREE.Group();
+    holder.position.set(st.x, 0, st.z);
+    holder.rotation.y = st.ry;
+    m.position.set(0, 3.0, 0.55);
+    m.rotation.x = -0.15;
+    holder.add(m);
+    group.add(holder);
+  }
+  return group;
+}
+
+// ---------- palco iluminado (tenda branca) ----------
+
+export function createStage() {
+  const c = marketCollector();
+  box(c, 'plankDark', 6, 0.6, 3.6, 0, 0.3, 0);
+  for (const x of [-2.9, 2.9]) for (const z of [-1.7, 1.7]) box(c, 'white', 0.14, 3.6, 0.14, x, 2.1, z);
+  const s = new THREE.Shape();
+  s.moveTo(-3.3, 0);
+  s.quadraticCurveTo(0, 2.2, 3.3, 0);
+  s.lineTo(3.3, 0.15);
+  s.quadraticCurveTo(0, 2.4, -3.3, 0.15);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false, curveSegments: 16 });
+  g.translate(0, 0, -2);
+  c.add('lamp', g, at(0, 3.85, 0));
+  box(c, 'glassDark', 5.8, 3.2, 0.1, 0, 2.2, -1.75); // fundo do palco
+  const pts = [];
+  for (let i = 0; i <= 16; i++) pts.push([-2.9 + (5.8 * i) / 16, 3.75, 1.75]);
+  bulbs(c, pts, [0x7db8ff, 0xffffff, 0xb48cff]);
+  return c.build();
+}
+
+// ---------- varais de luz (do topo da árvore até as barracas) ----------
+
+export function createFestoons(from, ends, { sag = 1.2, per = 26 } = {}) {
+  const c = marketCollector();
+  const wire = [];
+  const pts = [];
+  for (const e of ends) {
+    const a = new THREE.Vector3(...from);
+    const b = new THREE.Vector3(...e);
+    let prev = null;
+    for (let i = 0; i <= per; i++) {
+      const t = i / per;
+      const p = a.clone().lerp(b, t);
+      p.y -= Math.sin(Math.PI * t) * sag;
+      if (prev) wire.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+      if (i > 0 && i < per) pts.push([p.x, p.y - 0.06, p.z]);
+      prev = p;
+    }
+  }
+  bulbs(c, pts, [0xffd58a, 0xfff1c9, 0xffc46b]);
+  const group = c.build();
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
+  group.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3a3226 })));
+  return group;
+}
+
+// ---------- público passeando ----------
+
+const COATS = [0x8e2b2b, 0x2d3e63, 0x3c5a45, 0x6b4f3a, 0xb7472a, 0x2a2a2e, 0x7a6a8a, 0xc9a227, 0x4a6b8a, 0x9c3d54];
+const HATS = [0xd9473f, 0xf2efe6, 0x2a3a5a, 0x4c7a5a, 0xe0b23a, 0x8a8a8a];
+
+/**
+ * Pessoas simples (casaco, cabeça, gorro) em três malhas instanciadas.
+ * paths: função (i) -> { at(t) -> [x, z, heading], speed } para cada pessoa.
+ */
+export function createCrowd(count, pathFor) {
+  const bodyGeo = new THREE.CapsuleGeometry(0.26, 0.75, 4, 10);
+  bodyGeo.translate(0, 0.75, 0);
+  const headGeo = new THREE.SphereGeometry(0.19, 12, 10);
+  headGeo.translate(0, 1.45, 0);
+  const hatGeo = new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  hatGeo.translate(0, 1.5, 0);
+  const mk = (geo, color) => {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.8 }), count);
+    m.frustumCulled = false;
+    return m;
+  };
+  const bodies = mk(bodyGeo, 0xffffff);
+  const heads = mk(headGeo, 0xf0c8a8);
+  const hats = mk(hatGeo, 0xffffff);
+  const col = new THREE.Color();
+  const people = [];
+  for (let i = 0; i < count; i++) {
+    bodies.setColorAt(i, col.setHex(COATS[i % COATS.length]));
+    hats.setColorAt(i, col.setHex(HATS[(i * 3) % HATS.length]));
+    people.push({ path: pathFor(i), t: Math.random() * 100, s: 0.85 + Math.random() * 0.3 });
+  }
+  const group = new THREE.Group();
+  group.add(bodies, heads, hats);
+  const d = new THREE.Object3D();
+  return {
+    group,
+    update(dt, t) {
+      people.forEach((p, i) => {
+        p.t += dt * p.path.speed;
+        const [x, z, hd, moving] = p.path.at(p.t);
+        d.position.set(x, moving ? Math.abs(Math.sin(p.t * 9)) * 0.05 : 0, z);
+        d.rotation.set(0, hd, moving ? Math.sin(p.t * 9) * 0.04 : 0);
+        d.scale.setScalar(p.s);
+        d.updateMatrix();
+        bodies.setMatrixAt(i, d.matrix);
+        heads.setMatrixAt(i, d.matrix);
+        hats.setMatrixAt(i, d.matrix);
+      });
+      bodies.instanceMatrix.needsUpdate = true;
+      heads.instanceMatrix.needsUpdate = true;
+      hats.instanceMatrix.needsUpdate = true;
+    },
+  };
 }
