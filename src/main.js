@@ -9,6 +9,7 @@ import { createAvatars } from './scenes/avatars.js';
 
 const stage = createStage(document.getElementById('app'));
 const ui = document.getElementById('ui');
+if (import.meta.env.DEV) window.__stage = stage; // inspeção em testes
 
 // Para testar: ?reset apaga o progresso; ?scene=invite (ou #invite) pula direto para uma cena.
 const params = new URLSearchParams(location.search);

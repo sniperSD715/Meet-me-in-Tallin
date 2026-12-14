@@ -42,14 +42,10 @@ arte do Bitmoji. Os prints não entram no git nem no build.
 - Extra opcional (etapa 9): uma coroa dourada de brinquedo para ele e um
   chapéu de festa de bolinhas para ela, como piada interna, feitos do zero.
 
-## Bonecos do Bitmoji (decisão de 14/12)
-O Daniel pediu para usar os bonecos inteiros dos avatares do Snapchat, para a
-Marta reconhecer na hora. Não há modelo 3D do Bitmoji para baixar, então os
-bonecos são recortes dos prints (`cutout.py`) usados como figuras de papel no
-cenário. Hoje: `couple.webp` (os dois abraçados, ela de palhaça com óculos
-escuros e chapéu de festa, ele de camisa branca e coroa) e `daniel-wave.webp`.
-Para ter outras poses ou roupas de inverno: mandar stickers/prints do Bitmoji
-em PNG, de corpo inteiro, de preferência em fundo liso.
+## Estilo final (decisão de 14/12)
+Personagens 3D no estilo de modelagem do The Sims 4, com a aparência dos
+avatares do Snapchat (ver a lista de traços no CLAUDE.md). Os prints do
+Snapchat servem só de referência; nenhuma imagem deles entra no projeto.
 
 Atenção: o Snapchat avisa a outra pessoa quando se tira print do perfil ou da
-conversa dela. Melhor salvar stickers por outro caminho.
+conversa dela.

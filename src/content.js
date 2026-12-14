@@ -170,9 +170,20 @@ export const content = {
 content.dev = {
   comingSoon: 'To be continued...',
   restart: 'Start over',
-  gameView: 'Game view',
-  closeUp: 'Close up',
-  dragToWalk: 'Drag left or right to walk together',
+  dragToTurn: 'Drag to turn around',
+  daniel: 'Daniel',
+  marta: 'Marta',
+  both: 'Both',
+  idle: 'Idle',
+  walk: 'Walk',
+  wave: 'Wave',
+  signature: 'Pose',
+  cheer: 'Cheer',
+  hold: 'Hold hands',
+  holdWalk: 'Walk together',
+  view_body: 'Body',
+  view_face: 'Face',
+  view_game: 'Game view',
 };
 
 export default content;

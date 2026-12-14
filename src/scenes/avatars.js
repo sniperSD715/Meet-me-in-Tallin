@@ -1,80 +1,104 @@
 import * as THREE from 'three';
 import { h } from '../ui/dom.js';
-import { createBitmoji } from '../world/bitmoji.js';
+import { createAvatar, createCouple } from '../world/avatar/index.js';
 import { disposeGroup } from '../world/stage.js';
 
-// Vitrine dos bonecos (só desenvolvimento): ?scene=avatars ou #avatars
-// Arrastar para os lados faz o casal andar até lá; o botão troca a câmera.
+// Vitrine dos avatares 3D (só desenvolvimento): ?scene=avatars ou #avatars
+// Escolhe quem aparece, o gesto e a câmera; arrastar gira.
 
-const VIEWS = [
-  { label: 'closeUp', position: [0, 2.2, 5.2], target: [0, 1.0, 0] },
-  { label: 'gameView', position: [0, 6, 6.5], target: [0, 0.8, 0] },
-];
-const LIMIT = 1.1; // até onde eles andam para os lados (cabe na tela em pé)
-const SPEED = 1.6;
+const WHO = ['daniel', 'marta', 'both'];
+const MOVES = {
+  daniel: ['idle', 'walk', 'wave', 'signature', 'cheer'],
+  marta: ['idle', 'walk', 'wave', 'signature', 'cheer'],
+  both: ['idle', 'holdWalk', 'hold', 'wave', 'signature', 'cheer'],
+};
+const VIEWS = {
+  body: { daniel: [[0, 1.1, 4.2], [0, 0.62, 0]], marta: [[0, 1.05, 4.0], [0, 0.58, 0]], both: [[0, 1.1, 4.9], [0, 0.62, 0]] },
+  face: { daniel: [[0, 1.76, 0.78], [0, 1.71, 0]], marta: [[0, 1.68, 0.75], [0, 1.63, 0]], both: [[0, 1.72, 2.3], [0, 1.64, 0]] },
+  game: { daniel: [[0, 5.5, 5.5], [0, 0.8, 0]], marta: [[0, 5.5, 5.5], [0, 0.8, 0]], both: [[0, 5.5, 5.5], [0, 0.8, 0]] },
+};
 
 export function createAvatars({ stage, ui, content }) {
   const c = content.dev;
-  const group = new THREE.Group();
-  const couple = createBitmoji('couple');
-  group.add(couple.group);
-
-  let view = 0;
-  let targetX = 0;
+  const root = new THREE.Group();
+  let who = location.hash.includes('marta') ? 'marta' : location.hash.includes('both') ? 'both' : 'daniel';
+  let view = 'body';
+  let move = 'idle';
+  let actor = null;
+  let spin = 0;
   let dragging = false;
+  let lastX = 0;
 
-  const viewBtn = h('button', { class: 'btn small ghost', type: 'button' }, c[VIEWS[1].label]);
+  const whoRow = h('div', { class: 'row wrap' });
+  const moveRow = h('div', { class: 'row wrap' });
+  const viewRow = h('div', { class: 'row wrap' });
   const screen = h(
     'div',
     { class: 'screen' },
-    h('div', { class: 'top' }, h('p', { class: 'hint' }, c.dragToWalk)),
-    h('div', { class: 'bottom' }, h('div', { class: 'row wrap' }, viewBtn)),
+    h('div', { class: 'top' }, h('p', { class: 'hint' }, c.dragToTurn)),
+    h('div', { class: 'bottom tight' }, whoRow, moveRow, viewRow),
   );
 
-  function toggleView() {
-    view = (view + 1) % VIEWS.length;
-    const cam = VIEWS[view];
-    stage.setCamera(cam.position, cam.target);
-    viewBtn.textContent = c[VIEWS[(view + 1) % VIEWS.length].label];
+  function button(label, active, onclick) {
+    return h('button', { class: `btn tiny${active ? ' red' : ''}`, type: 'button', onclick }, label);
   }
 
-  // Converte a posição do dedo na tela para um x no chão.
-  const toX = (clientX) => ((clientX / window.innerWidth) * 2 - 1) * LIMIT;
+  function render() {
+    whoRow.replaceChildren(...WHO.map((w) => button(c[w], w === who, () => setWho(w))));
+    moveRow.replaceChildren(...MOVES[who].map((m) => button(c[m], m === move, () => setMove(m))));
+    viewRow.replaceChildren(...Object.keys(VIEWS).map((v) => button(c[`view_${v}`], v === view, () => setView(v))));
+  }
+
+  function setWho(w) {
+    who = w;
+    if (actor) disposeGroup(actor.group);
+    actor = w === 'both' ? createCouple() : createAvatar(w);
+    root.add(actor.group);
+    if (!MOVES[who].includes(move)) move = 'idle';
+    actor.play(move);
+    setView(view);
+  }
+  function setMove(m) {
+    move = m;
+    actor.play(m);
+    render();
+  }
+  function setView(v) {
+    view = v;
+    const [pos, target] = VIEWS[v][who];
+    stage.setCamera(pos, target);
+    render();
+  }
+
   const onDown = (e) => {
     dragging = true;
-    targetX = toX(e.clientX);
+    lastX = e.clientX;
   };
   const onMove = (e) => {
-    if (dragging) targetX = toX(e.clientX);
+    if (!dragging) return;
+    spin += (e.clientX - lastX) * 0.012;
+    lastX = e.clientX;
   };
   const onUp = () => (dragging = false);
 
   return {
     enter() {
-      stage.setCamera(VIEWS[0].position, VIEWS[0].target);
-      stage.scene.add(group);
+      stage.scene.add(root);
       ui.append(screen);
-      viewBtn.addEventListener('click', toggleView);
+      setWho(who);
       stage.renderer.domElement.addEventListener('pointerdown', onDown);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
     },
     update(dt, t) {
-      const x = couple.group.position.x;
-      const dx = targetX - x;
-      const moving = Math.abs(dx) > 0.03;
-      couple.setWalking(moving);
-      if (moving) {
-        couple.face(dx);
-        couple.group.position.x += Math.sign(dx) * Math.min(Math.abs(dx), SPEED * dt);
-      }
-      couple.update(dt, t, stage.camera);
+      root.rotation.y = spin;
+      actor?.update(dt, t);
     },
     exit() {
       stage.renderer.domElement.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      disposeGroup(group);
+      disposeGroup(root);
     },
   };
 }

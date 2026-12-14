@@ -17,7 +17,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
 ## Comandos
 - `npm run dev -- --host` servidor de desenvolvimento acessível na rede
   (para testar: `?reset` apaga o progresso, `?scene=invite` ou `#invite` pula para uma cena,
-  `?scene=avatars` abre a vitrine dos bonecos: arrastar faz o casal andar)
+  `?scene=avatars` (ou `#avatars`, `#marta`, `#both`) abre a vitrine dos avatares)
 - `npm run build` build de produção em `dist/`
 - `npm run preview -- --host` testar o build
 
@@ -38,12 +38,18 @@ O plano completo, cena a cena, está em `PLANO.md`.
   `TODO:` em `content.js` (a função `isTodo` detecta).
 - Arte e nomes originais (exceto os rostos dos avatares, ver abaixo). Nada de
   asset pago ou de licença incerta.
-- Personagens: por decisão do Daniel (14/12), Daniel e Marta são os bonecos
-  dos avatares do Snapchat (Bitmoji) deles, inteiros, recortados dos prints
-  (`ref/avatars/cutout.py`, remoção de fundo com rembg) e salvos em
-  `src/assets/bitmoji/`. É arte da Snap, usada só neste presente particular,
-  sem fins comerciais (por isso o noindex). Não existe modelo 3D do Bitmoji
-  para baixar; os bonecos são figuras de papel em pé no cenário 3D.
+- Personagens (decisão do Daniel, 14/12): modelos 3D de verdade no ESTILO de
+  modelagem do The Sims 4 (proporções de Sim, rosto bem definido, acabamento
+  de boneco digital), com a APARÊNCIA tirada fielmente dos avatares do
+  Snapchat deles: pele, cabelo, rosto, roupas e acessórios. Não inventar
+  traços. Daniel: cabelo castanho-escuro curto penteado para cima, sobrancelhas
+  grossas, olhos castanhos, bigode fino de pontas curvadas, cavanhaque com
+  entalhe, sorriso com dentes, camisa branca, calça cargo cinza, tênis branco,
+  coroa dourada com rubi. Marta: cabelo loiro longo, sobrancelhas grossas
+  cinza-amarronzadas, óculos escuros retos, gargalhada, macacão de palhaço
+  (direita amarela com bolinhas azuis, esquerda vermelha), babados e pompons
+  azuis, sapatos de palhaço, chapéu de festa. Nada de imagem do Bitmoji no
+  build, nada de asset/símbolo do The Sims (é só referência de estilo).
   Os prints e as fotos reais ficam fora do git e do build.
 - Música: caixinha de música de "O Tannenbaum" (domínio público) composta em
   código com Tone.js. Nenhuma música gravada de terceiros.
@@ -62,13 +68,24 @@ O plano completo, cena a cena, está em `PLANO.md`.
   O progresso (cena atual, bilhetes, fotos) fica no localStorage.
 - `audio/audio.js`: `unlockAudio()` roda dentro do toque da abertura (iOS);
   o Tone.js é carregado sob demanda (chunk separado) com esse contexto.
-- `world/bitmoji.js`: `createBitmoji('couple' | 'danielWave')` cria a figura
-  recortada: fica sempre de frente para a câmera e inclinada para trás (vista de
-  cima), com sombra no chão; `setWalking(true)` faz quicar e balançar;
-  `face(dx)` vira a figura para o lado do movimento (espelha como uma carta);
-  `update(dt, t, camera)` a cada quadro. Cores sem tone mapping (iguais ao
-  avatar). O casal (`couple`) já está abraçado, então "andar de mãos dadas"
-  é mover essa figura.
+- `world/avatar/`: avatares 3D com esqueleto e skinning.
+  - `rig.js`: esqueleto, `sweep` (tubos de seção variável, com pesos de osso),
+    cinemática inversa de 2 ossos, molas, `mergeStatic`/`mergeSweeps`.
+  - `body.js`: juntas a partir das medidas, mãos com dedos, pescoço, pesos.
+  - `head.js`: kit do rosto (crânio esculpido, olhos com pálpebra/prega/cílios,
+    sobrancelhas, nariz, orelhas, boca com morph fechada/aberta, cascas de
+    cabelo/barba com borda que se funde na pele, blush).
+  - `daniel.js` e `marta.js`: cada um construído separadamente (medidas,
+    rosto, cabelo, roupas, acessórios). Corpo ampliado por `BODY_SCALE` e
+    cabeça em escala de Sim (~1/6,5 da altura).
+  - `animator.js`: gestos (idle, walk, wave, cheer, signature, hold) com
+    transição suave + piscar, olhar, boca e sobrancelhas.
+  - `index.js`: `createAvatar(nome)` e `createCouple()` (Marta à esquerda,
+    mãos dadas por cinemática inversa). Cabelo da Marta com física (3 correntes
+    de ossos com molas).
+  - Desempenho: os dois juntos ~120 mil triângulos e ~190 chamadas de desenho.
+    TODO na praça: nível de detalhe por distância (esconder cílios, prega,
+    brilhos, cadarços de longe) e conferir FPS num celular real.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
