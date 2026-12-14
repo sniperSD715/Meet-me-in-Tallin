@@ -22,9 +22,9 @@ arte do Bitmoji. Os prints não entram no git nem no build.
 - Personalidade do avatar: divertida, brincalhona (gosta de fantasia,
   chapéu de festa, óculos escuros).
 
-## Proposta de figurino de inverno (para validar com o Daniel)
-- Daniel: casaco verde-escuro, cachecol creme, gorro cinza, calça cinza,
-  botas/tênis brancos. Ecoa o branco e cinza do look dele.
+## Figurino de inverno (aprovado pelo Daniel)
+- Daniel: casaco azul-marinho, cachecol creme, gorro cinza, calça cinza,
+  tênis brancos. Ecoa o branco e cinza do look dele.
 - Marta: casaco vermelho, cachecol amarelo, gorro creme com pompom, cabelo
   loiro saindo do gorro. Ecoa o vermelho e amarelo do avatar dela.
 - Extra opcional (etapa 9): uma coroa dourada de brinquedo para ele e um

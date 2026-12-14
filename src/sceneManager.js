@@ -75,7 +75,7 @@ export class SceneManager {
       this.ctx.ui.replaceChildren();
 
       const built = this.factories.has(name);
-      if (built && name !== 'opening') {
+      if (built && name !== 'opening' && SCENES.includes(name)) {
         this.progress.scene = name;
         saveProgress(this.progress);
       }

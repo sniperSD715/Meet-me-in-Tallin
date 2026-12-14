@@ -75,13 +75,15 @@ export function createStage(container) {
   };
 }
 
-// Libera geometria e materiais de um grupo removido da cena.
+// Libera geometria e materiais de um grupo removido da cena
+// (menos os marcados userData.shared, reaproveitados entre cenas).
 export function disposeGroup(group) {
   group.removeFromParent();
   group.traverse((obj) => {
-    obj.geometry?.dispose();
+    if (obj.geometry && !obj.geometry.userData.shared) obj.geometry.dispose();
     const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     mats.forEach((m) => {
+      if (m.userData.shared) return;
       if (m.map && m.map !== getFlakeTexture()) m.map.dispose();
       m.dispose();
     });

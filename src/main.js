@@ -5,6 +5,7 @@ import { SceneManager, FALLBACK, SCENES, clearProgress } from './sceneManager.js
 import { createOpening } from './scenes/opening.js';
 import { createInvite } from './scenes/invite.js';
 import { createComingSoon } from './scenes/comingSoon.js';
+import { createAvatars } from './scenes/avatars.js';
 
 const stage = createStage(document.getElementById('app'));
 const ui = document.getElementById('ui');
@@ -16,7 +17,9 @@ if (params.has('reset')) clearProgress();
 const manager = new SceneManager({ stage, ui, content })
   .register('opening', createOpening)
   .register('invite', createInvite)
-  .register(FALLBACK, createComingSoon);
+  .register(FALLBACK, createComingSoon)
+  .register('avatars', createAvatars); // vitrine de desenvolvimento
 
 const jump = params.get('scene');
-manager.go(jump && SCENES.includes(jump) ? jump : 'opening');
+const DEV_SCENES = ['avatars'];
+manager.go(jump && (SCENES.includes(jump) || DEV_SCENES.includes(jump)) ? jump : 'opening');

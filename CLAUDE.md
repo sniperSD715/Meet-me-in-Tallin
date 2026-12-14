@@ -16,7 +16,8 @@ O plano completo, cena a cena, está em `PLANO.md`.
 
 ## Comandos
 - `npm run dev -- --host` servidor de desenvolvimento acessível na rede
-  (para testar: `?reset` apaga o progresso, `?scene=invite` pula para uma cena)
+  (para testar: `?reset` apaga o progresso, `?scene=invite` pula para uma cena,
+  `?scene=avatars` abre a vitrine dos bonecos)
 - `npm run build` build de produção em `dist/`
 - `npm run preview -- --host` testar o build
 
@@ -56,6 +57,12 @@ O plano completo, cena a cena, está em `PLANO.md`.
   O progresso (cena atual, bilhetes, fotos) fica no localStorage.
 - `audio/audio.js`: `unlockAudio()` roda dentro do toque da abertura (iOS);
   o Tone.js é carregado sob demanda (chunk separado) com esse contexto.
+- `world/characters.js`: `createCharacter(DANIEL|MARTA)` e `createCouple()`
+  (poses idle/walk/wave, `holdHands()`). Daniel: casaco azul-marinho, cachecol
+  creme, gorro cinza. Marta: casaco vermelho, cachecol amarelo, gorro creme com
+  pompom. Geometrias e materiais compartilhados (`userData.shared`).
+  Câmera da praça: ~45°, uns 10 unidades dos bonecos (ex.: [0, 7, 7]) para os
+  rostos ficarem legíveis.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
@@ -78,7 +85,7 @@ ref/avatars/      referências (fora do build)
 ## Etapas
 - [x] 0 Projeto Vite, content.js, CLAUDE.md, tela azul-noite com neve
 - [x] 1 Máquina de cenas, abertura e convite
-- [ ] 2 Avatares
+- [x] 2 Avatares
 - [ ] 3 Embarque, voo e pouso
 - [ ] 4 Praça e caminhada
 - [ ] 5 Paradas e bilhetes
