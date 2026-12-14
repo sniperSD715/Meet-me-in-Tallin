@@ -1,93 +1,129 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createHeartGeometry } from './props.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import jetUrl from '../assets/models/jet.glb';
 
-// Aviãozinho de brinquedo da "Love Air", apontando para +x (visto de lado).
+// Jato da "Love Air": modelo low-poly enviado pelo Daniel (convertido de .blend
+// para GLB por ref/jet_export.py). O nariz aponta para +x, as asas ficam no
+// eixo z. As texturas originais não vieram com o arquivo, então a pintura da
+// Love Air é desenhada no próprio material (faixa vermelha, janelinhas, cauda
+// vermelha com coração), calculada pela posição de cada ponto da fuselagem.
 
-const mat = (color, rough = 0.4, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+const SCALE = 0.2; // ~2,6 unidades de comprimento, como o aviãozinho anterior
+
+let jetPromise = null;
+export function preloadPlane() {
+  if (!jetPromise) jetPromise = new GLTFLoader().loadAsync(jetUrl);
+  return jetPromise;
+}
+
+// Material da fuselagem com a pintura feita no shader.
+function liveryMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.32, metalness: 0.05 });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vLocal;
+float dot2(vec2 v) { return dot(v, v); }
+// Distância até um coração (0..1 de altura), de Inigo Quilez.
+float sdHeart(vec2 p) {
+  p.x = abs(p.x);
+  if (p.y + p.x > 1.0) return sqrt(dot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
+  return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
+}
+float band(float v, float a, float b, float w) { return smoothstep(a - w, a + w, v) * (1.0 - smoothstep(b - w, b + w, v)); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 p = vLocal;
+  vec3 red = vec3(0.78, 0.06, 0.12);
+  vec3 navy = vec3(0.06, 0.09, 0.2);
+  float aw = 0.02;
+  float onFuselage = 1.0 - smoothstep(1.05, 1.25, abs(p.z));
+  // Faixa vermelha lateral ao longo da fuselagem.
+  float stripe = band(p.y, -0.36, -0.14, aw) * band(p.x, -6.6, 5.2, 0.05) * onFuselage;
+  // Janelinhas redondas acima da faixa (só nas laterais).
+  vec2 wq = vec2((fract((p.x + 0.3) / 0.62) - 0.5) * 0.62, p.y - 0.2);
+  float win = (1.0 - smoothstep(0.09, 0.11, length(wq))) * band(p.x, -3.4, 3.0, 0.05) * smoothstep(0.35, 0.55, abs(p.z)) * onFuselage;
+  // Para-brisa da cabine.
+  float cockpit = band(p.x, 4.35, 5.35, 0.04) * band(p.y, 0.18, 0.5, 0.03) * smoothstep(0.15, 0.3, abs(p.z)) * onFuselage;
+  // Cauda vermelha (deriva e estabilizador em T) com coração branco.
+  float tail = smoothstep(0.85, 1.05, p.y) * (1.0 - smoothstep(-3.0, -2.6, p.x));
+  float heart = 1.0 - smoothstep(-0.02, 0.02, sdHeart(vec2((p.x + 5.35) / 0.95, (p.y - 1.45) / 0.95)));
+  heart *= (1.0 - smoothstep(0.35, 0.5, abs(p.z)));
+  vec3 col = diffuseColor.rgb;
+  col = mix(col, red, max(stripe, tail));
+  col = mix(col, vec3(1.0), heart * tail);
+  col = mix(col, navy, max(win, cockpit));
+  diffuseColor.rgb = col;
+}`,
+      );
+  };
+  return m;
+}
 
 export function createPlane() {
   const group = new THREE.Group();
   const body = new THREE.Group(); // inclina com a subida/descida
   group.add(body);
-
-  const red = mat(0xd7263d, 0.35);
-  const white = mat(0xf7f3ea, 0.45);
-  const dark = mat(0x23304f, 0.2);
-  const gold = mat(0xf2c14e, 0.3, 0.6);
-
-  // Fuselagem: cápsula deitada, mais gordinha na frente.
-  const fuselage = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.6, 10, 24), red);
-  fuselage.rotation.z = Math.PI / 2;
-  fuselage.scale.set(1, 1, 0.92);
-  body.add(fuselage);
-  // Faixa branca e janelinhas.
-  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 1.5, 32, 1, true), white);
-  stripe.rotation.z = Math.PI / 2;
-  stripe.scale.set(1, 1, 0.92);
-  stripe.scale.y = 0.18;
-  body.add(stripe);
-  for (let i = 0; i < 4; i++) {
-    const w = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), dark);
-    w.scale.z = 0.4;
-    w.position.set(-0.45 + i * 0.32, 0.12, 0.38);
-    body.add(w);
-  }
-  // Cabine (para-brisa).
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), dark);
-  cockpit.position.set(0.55, 0.28, 0);
-  cockpit.scale.set(1.3, 0.8, 0.9);
-  body.add(cockpit);
-
-  // Asas e cauda.
-  const wing = new THREE.Mesh(new RoundedBoxGeometry(0.75, 0.08, 2.6, 3, 0.04), white);
-  wing.position.set(0.05, -0.12, 0);
-  body.add(wing);
-  const tailWing = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.06, 1.1, 3, 0.03), white);
-  tailWing.position.set(-1.05, 0.12, 0);
-  body.add(tailWing);
-  const fin = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.65, 0.07, 3, 0.03), red);
-  fin.position.set(-1.05, 0.48, 0);
-  fin.rotation.z = -0.25;
-  body.add(fin);
-  const heart = new THREE.Mesh(createHeartGeometry(0.11), white);
-  heart.position.set(-1.07, 0.52, 0.05);
-  body.add(heart);
-  const heart2 = heart.clone();
-  heart2.position.z = -0.05;
-  body.add(heart2);
-
-  // Nariz e hélice.
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), gold);
-  nose.position.set(1.22, 0, 0);
-  body.add(nose);
-  const prop = new THREE.Group();
-  prop.position.set(1.32, 0, 0);
-  for (let i = 0; i < 2; i++) {
-    const blade = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.9, 0.1, 2, 0.02), dark);
-    blade.rotation.x = (i * Math.PI) / 2;
-    prop.add(blade);
-  }
-  body.add(prop);
-
-  // Rodinhas (aparecem no pouso).
-  const gear = new THREE.Group();
-  for (const z of [-0.35, 0.35]) {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.05, 10, 20), dark);
-    wheel.position.set(0.2, -0.55, z);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.25, 8), white);
-    strut.position.set(0.2, -0.42, z);
-    gear.add(wheel, strut);
-  }
+  const gear = new THREE.Group(); // trem de pouso (aparece no pouso)
   gear.visible = false;
-  body.add(gear);
+
+  preloadPlane().then((gltf) => {
+    const jet = gltf.scene.clone(true);
+    jet.scale.setScalar(SCALE);
+    const livery = liveryMaterial();
+    const gearParts = [];
+    jet.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.material?.name === 'Body') o.material = livery;
+      let p = o;
+      while (p && p !== jet) {
+        if (/gear/i.test(p.name)) {
+          gearParts.push(o);
+          break;
+        }
+        p = p.parent;
+      }
+    });
+    // Origem do grupo na base das rodas (para pousar em y = 0).
+    jet.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    gearParts.forEach((o) => box.expandByObject(o));
+    const lift = box.isEmpty() ? 0.3 : -box.min.y;
+    jet.position.y = lift;
+    body.add(jet);
+    // Rodinhas viram um grupo próprio (mesmas posições), para ligar/desligar.
+    gearParts.forEach((o) => (o.userData.gear = true));
+    gear.userData.parts = gearParts;
+    applyGear();
+  });
+
+  function applyGear() {
+    for (const o of gear.userData.parts ?? []) o.visible = gear.visible;
+  }
 
   return {
     group,
     body,
-    gear,
-    update(dt, t, { pitch = 0, spin = 1 } = {}) {
-      prop.rotation.x += dt * 40 * spin;
+    gear: {
+      get visible() {
+        return gear.visible;
+      },
+      set visible(v) {
+        if (gear.visible !== v) {
+          gear.visible = v;
+          applyGear();
+        }
+      },
+    },
+    update(dt, t, { pitch = 0 } = {}) {
       body.rotation.z += (pitch - body.rotation.z) * Math.min(1, dt * 6);
       body.rotation.x = Math.sin(t * 1.3) * 0.05; // balanço suave das asas
     },

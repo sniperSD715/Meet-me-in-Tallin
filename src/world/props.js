@@ -5,24 +5,99 @@ import { getFlakeTexture } from './snow.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, ...extra });
 
-// Caixa de presente com tampa separada (a tampa voa ao abrir).
-export function createGiftBox() {
+// Cartão de embarque em miniatura (textura desenhada em canvas com os textos do content.js).
+function ticketTexture(t) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const r = 26;
+  g.fillStyle = '#fff6e6';
+  g.beginPath();
+  g.roundRect(0, 0, 512, 256, r);
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = '#c8283c';
+  g.fillRect(0, 0, 512, 58);
+  g.restore();
+  g.fillStyle = '#fff';
+  g.font = '800 30px system-ui, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText(t.airline, 24, 30);
+  g.textAlign = 'right';
+  g.font = '700 22px system-ui, sans-serif';
+  g.fillText(t.header, 488, 30);
+  g.fillStyle = '#2a1d16';
+  g.font = '900 72px system-ui, sans-serif';
+  g.textAlign = 'left';
+  g.fillText(t.from, 24, 118);
+  g.textAlign = 'right';
+  g.fillText(t.to, 488, 118);
+  // Aviãozinho entre as cidades.
+  g.save();
+  g.translate(256, 118);
+  g.fillStyle = '#c8283c';
+  g.scale(2.2, 2.2);
+  g.translate(-12, -12);
+  g.fill(new Path2D('M2 13.5 9 12 13 4h2l-1.5 8H20l2-2.5h1.5L22 13l1.5 3.5H22L20 14h-6.5L15 22h-2l-4-8-7-1.5z'));
+  g.restore();
+  // Código de barras.
+  g.fillStyle = '#2a1d16';
+  let x = 24;
+  let seed = 2412;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  while (x < 488) {
+    const w = 2 + Math.floor(rnd() * 6);
+    g.fillRect(x, 176, w, 56);
+    x += w + 2 + Math.floor(rnd() * 5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Caixa de presente oca (4 paredes + fundo, forro creme por dentro), tampa
+ * separada (voa ao abrir) e um cartão de embarque em miniatura lá dentro.
+ * ticket: textos do cartão { airline, header, from, to }.
+ */
+export function createGiftBox(ticketTexts) {
   const group = new THREE.Group();
   const red = mat(0xc8283c);
   const gold = mat(0xf2c14e, { roughness: 0.3, metalness: 0.35 });
+  const lining = mat(0xf3e2c4, { roughness: 0.85 });
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2, 1.6, 2), red);
-  body.position.y = 0.8;
-  group.add(body);
-
-  const ribbonA = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.62, 2.02), gold);
-  ribbonA.position.y = 0.8;
-  const ribbonB = new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.62, 0.32), gold);
-  ribbonB.position.y = 0.8;
-  group.add(ribbonA, ribbonB);
+  const W = 2;
+  const H = 1.6;
+  const T = 0.1; // espessura das paredes
+  // Fundo e paredes (vermelho por fora, forro creme por dentro).
+  const bottom = new THREE.Mesh(new THREE.BoxGeometry(W, T, W), red);
+  bottom.position.y = T / 2;
+  group.add(bottom);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * T, 0.01, W - 2 * T), lining);
+  floor.position.y = T + 0.005;
+  group.add(floor);
+  for (let i = 0; i < 4; i++) {
+    const wall = new THREE.Group();
+    wall.rotation.y = (i * Math.PI) / 2;
+    const outer = new THREE.Mesh(new THREE.BoxGeometry(W, H, T * 0.6), red);
+    outer.position.set(0, H / 2, W / 2 - T * 0.3);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * T, H - T, T * 0.4), lining);
+    inner.position.set(0, (H + T) / 2, W / 2 - T * 0.8);
+    // Fita dourada só do lado de fora, subindo pelo meio de cada parede.
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.32, H + 0.01, 0.02), gold);
+    ribbon.position.set(0, H / 2, W / 2 + 0.005);
+    // Borda de cima da parede (vista quando a tampa sai).
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, T), red);
+    rim.position.set(0, H, W / 2 - T / 2);
+    wall.add(outer, inner, ribbon, rim);
+    group.add(wall);
+  }
 
   const lid = new THREE.Group();
-  lid.position.y = 1.6;
+  lid.position.y = H;
   const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.42, 2.2), red);
   lidMesh.position.y = 0.21;
   const lidRibbonA = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 2.22), gold);
@@ -44,7 +119,19 @@ export function createGiftBox() {
   lid.add(loopL, loopR, knot);
   group.add(lid);
 
-  return { group, lid };
+  // Cartão de embarque guardado dentro (sobe ao abrir).
+  let ticket = null;
+  if (ticketTexts) {
+    ticket = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 0.75),
+      new THREE.MeshStandardMaterial({ map: ticketTexture(ticketTexts), roughness: 0.6, side: THREE.DoubleSide, transparent: true }),
+    );
+    ticket.position.set(0, 0.8, 0);
+    ticket.rotation.x = -0.15;
+    group.add(ticket);
+  }
+
+  return { group, lid, ticket };
 }
 
 // Coração estufado (forma extrudada com chanfro).

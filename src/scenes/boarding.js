@@ -1,5 +1,6 @@
 import { h } from '../ui/dom.js';
 import { sfx, buzz } from '../audio/sfx.js';
+import { preloadPlane } from '../world/plane.js';
 
 // Cena 3: cartão de embarque CNF -> TLL. O carimbo BOARDING bate sozinho;
 // o código de barras, ao toque, vira e mostra a frase do Daniel.
@@ -89,6 +90,7 @@ export function createBoarding({ stage, ui, manager, content }) {
 
   return {
     enter() {
+      preloadPlane(); // o jato já começa a carregar para o voo
       stage.setCamera([0, 9, 12], [0, 2, 0]);
       ui.append(screen);
       codeBtn.addEventListener('click', flip);

@@ -86,7 +86,13 @@ O plano completo, cena a cena, está em `PLANO.md`.
   - Desempenho: os dois juntos ~120 mil triângulos e ~190 chamadas de desenho.
     TODO na praça: nível de detalhe por distância (esconder cílios, prega,
     brilhos, cadarços de longe) e conferir FPS num celular real.
-- `world/plane.js` (aviãozinho da Love Air) e `world/scenery.js` (floresta
+- `world/plane.js`: jato low-poly enviado pelo Daniel (`src/assets/models/jet.glb`,
+  ~3,8 mil triângulos), convertido do .blend pelo Blender com
+  `ref/jet_export.py` (`blender -b --disable-autoexec arquivo.blend --python
+  ref/jet_export.py`). As texturas originais não vieram (e eram de uma marca
+  real), então a pintura da Love Air é feita no shader da fuselagem. O trem de
+  pouso só aparece no pouso. Modelos GLB entram via `assetsInclude` no Vite.
+- `world/scenery.js` (floresta
   nevada em camadas com paralaxe via InstancedMesh, morros, estrelas, aurora,
   silhueta da cidade velha de Tallinn). Cenas `boarding`, `flight`, `landing`.
   Voo XO 2412 (XO = beijos e abraços; 24/12). Para testar o voo com toque

@@ -56,7 +56,7 @@ export function createFlight({ stage, ui, manager, content }) {
 
   const plane = createPlane();
   plane.group.position.set(PLANE_X, 3.2, 0);
-  plane.group.scale.setScalar(0.9);
+  plane.group.scale.setScalar(1.15);
   group.add(plane.group);
 
   const forest = createForest([
@@ -80,6 +80,62 @@ export function createFlight({ stage, ui, manager, content }) {
   }
   const sparkles = createSparkles(50, 0xffe08a);
   group.add(sparkles.points);
+
+  // Estilhaços de metal dourado: uma malha só (instanciada), reaproveitada.
+  const SHARDS = 96;
+  const shardGeo = new THREE.TetrahedronGeometry(0.14, 0);
+  shardGeo.scale(1, 0.35, 1.7);
+  const shardMesh = new THREE.InstancedMesh(
+    shardGeo,
+    new THREE.MeshStandardMaterial({ color: 0xffd25e, emissive: 0xffa800, emissiveIntensity: 0.6, metalness: 0.85, roughness: 0.2 }),
+    SHARDS,
+  );
+  shardMesh.frustumCulled = false;
+  group.add(shardMesh);
+  const shards = Array.from({ length: SHARDS }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), s: 1 }));
+  let nextShard = 0;
+  const dummy = new THREE.Object3D();
+  const tmp = new THREE.Vector3();
+  function shatter(ring) {
+    const n = 32;
+    for (let i = 0; i < n; i++) {
+      const sh = shards[nextShard];
+      nextShard = (nextShard + 1) % SHARDS;
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+      // Ponto no aro da argola, no mundo.
+      tmp.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0).applyQuaternion(ring.quaternion);
+      sh.p.copy(ring.position).add(tmp);
+      sh.v.copy(tmp).normalize().multiplyScalar(2.8 + Math.random() * 2.6);
+      sh.v.x += 1.2 + Math.random();
+      sh.v.y += 1 + Math.random() * 1.5;
+      sh.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      sh.w.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
+      sh.s = 0.7 + Math.random() * 0.8;
+      sh.life = 1;
+    }
+  }
+  function updateShards(dt, scroll) {
+    for (let i = 0; i < SHARDS; i++) {
+      const sh = shards[i];
+      if (sh.life > 0) {
+        sh.life -= dt / 0.95;
+        sh.v.y -= 7 * dt;
+        sh.v.multiplyScalar(Math.pow(0.4, dt));
+        sh.p.addScaledVector(sh.v, dt);
+        sh.p.x -= scroll * dt;
+        sh.r.x += sh.w.x * dt;
+        sh.r.y += sh.w.y * dt;
+        sh.r.z += sh.w.z * dt;
+      }
+      const k = Math.max(0, sh.life);
+      dummy.position.copy(sh.p);
+      dummy.rotation.copy(sh.r);
+      dummy.scale.setScalar(k > 0 ? sh.s * Math.min(1, k * 2.5) : 0);
+      dummy.updateMatrix();
+      shardMesh.setMatrixAt(i, dummy.matrix);
+    }
+    shardMesh.instanceMatrix.needsUpdate = true;
+  }
 
   let y = 3.2;
   let vy = 0;
@@ -159,6 +215,7 @@ export function createFlight({ stage, ui, manager, content }) {
       forest.update(dt, speed * 1.4);
       aurora.update(t);
       sparkles.update(dt);
+      updateShards(dt, speed);
 
       for (const r of rings) {
         if (started) r.m.position.x -= speed * dt;
@@ -184,10 +241,16 @@ export function createFlight({ stage, ui, manager, content }) {
           passed++;
         }
         if (r.state === 'caught') {
+          // Pulso: a argola cresce um pouco e acende; então se estilhaça e some.
           r.t += dt;
-          r.m.scale.setScalar(1 + r.t * 2.5);
-          r.m.material.transparent = true;
-          r.m.material.opacity = Math.max(0, 1 - r.t * 2.5);
+          if (r.t < 0.14) {
+            const k = r.t / 0.14;
+            r.m.scale.setScalar(1 + 0.32 * Math.sin(k * Math.PI * 0.5));
+            r.m.material.emissiveIntensity = 0.55 + 2.2 * k;
+          } else if (r.m.visible) {
+            r.m.visible = false;
+            shatter(r.m);
+          }
         }
       }
       if (passed === total && rings[total - 1].m.position.x < PLANE_X - 4) finish();
