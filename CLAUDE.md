@@ -36,13 +36,16 @@ O plano completo, cena a cena, está em `PLANO.md`.
 - Os bilhetes (1 a 5), a frase do código de barras e a pergunta final são do
   Daniel: NUNCA inventar esses textos. Deixar placeholder começando com
   `TODO:` em `content.js` (a função `isTodo` detecta).
-- Arte, personagens e nomes originais. Nada de asset pago ou de licença
-  incerta.
-- Personagens: Daniel e Marta, fofinhos, cabeça grande, casaco, cachecol e
-  gorro. Os prints em `ref/avatars/` servem só de referência de cabelo, pele,
-  roupa e traços; recriar do zero em 3D. Não copiar a arte do Bitmoji.
-  `ref/` nunca entra no build (não importar de `src/`, não mover para `public/`).
-  Traços resumidos em `ref/avatars/REFERENCIA.md`; as imagens são ignoradas pelo git.
+- Arte e nomes originais (exceto os rostos dos avatares, ver abaixo). Nada de
+  asset pago ou de licença incerta.
+- Personagens: Daniel e Marta, cabeça grande, casaco, cachecol e gorro.
+  Corpo, roupa e cabelo são 3D feitos em código. ROSTOS: por decisão do Daniel
+  (14/12), usam a imagem do rosto dos avatares do Snapchat (Bitmoji) deles,
+  projetada na cabeça 3D (a Marta de óculos escuros, como no avatar dela).
+  Arquivos em `src/assets/faces/`, gerados por `ref/avatars/align_faces.py`
+  a partir dos prints. É arte da Snap, usada só neste presente particular e
+  sem fins comerciais (por isso o noindex). Os prints e as fotos reais ficam
+  fora do git e do build; os traços estão em `ref/avatars/REFERENCIA.md`.
 - Música: caixinha de música de "O Tannenbaum" (domínio público) composta em
   código com Tone.js. Nenhuma música gravada de terceiros.
 - Página com noindex (`<meta name="robots">`, `public/robots.txt`,

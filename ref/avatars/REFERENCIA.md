@@ -41,3 +41,10 @@ arte do Bitmoji. Os prints não entram no git nem no build.
   loiro saindo do gorro. Ecoa o vermelho e amarelo do avatar dela.
 - Extra opcional (etapa 9): uma coroa dourada de brinquedo para ele e um
   chapéu de festa de bolinhas para ela, como piada interna, feitos do zero.
+
+## Rostos (atualização de 14/12)
+O Daniel pediu para usar exatamente o rosto dos avatares do Snapchat. Os rostos
+são recortados dos prints por `align_faces.py` (olhos e boca alinhados numa
+posição padrão, borda esfumada) e salvos em `src/assets/faces/`. Marta fica de
+óculos escuros, como no avatar dela. Para trocar por prints melhores (de frente,
+sem acessórios), basta ajustar os pontos dos olhos e da boca no script.

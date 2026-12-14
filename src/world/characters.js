@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createHeartGeometry } from './props.js';
+import danielFaceUrl from '../assets/faces/daniel.webp';
+import martaFaceUrl from '../assets/faces/marta.webp';
 
 // Daniel e Marta: avatares 3D no estilo de avatar de app (cartoon polido),
 // feitos do zero em código. Traços em ref/avatars/REFERENCIA.md.
@@ -11,7 +13,8 @@ export const DANIEL = {
   name: 'daniel',
   style: 'daniel',
   scale: 1,
-  skin: 0xedb894,
+  skin: 0xedab8b, // tirada da bochecha do avatar
+  faceTexture: danielFaceUrl, // rosto do avatar do Snapchat (pedido do Daniel)
   lips: 0xa65a50,
   hair: 0x2a1c15,
   beard: 0x2a1c15,
@@ -26,7 +29,7 @@ export const DANIEL = {
   shoes: 0xf4f4f4, // tênis branco
   soles: 0xd9d9d9,
   // Rosto oval e mais comprido, mandíbula marcada.
-  head: { size: [0.152, 0.2, 0.172], jaw: 0.27, chin: 0.07, cheek: 0.05 },
+  head: { size: [0.152, 0.2, 0.172], jaw: 0.27, chin: 0.07, cheek: 0.05, flatFace: true },
   eyeR: 0.031,
   body: {
     shoulderX: 0.215,
@@ -52,7 +55,8 @@ export const MARTA = {
   name: 'marta',
   style: 'marta',
   scale: 0.9,
-  skin: 0xf8dccb,
+  skin: 0xfdcbb4, // tirada da bochecha do avatar
+  faceTexture: martaFaceUrl, // rosto do avatar do Snapchat, de óculos escuros
   lips: 0xd8807c,
   hair: 0xd9b26a, // loiro mel
   hairLight: 0xe9cc8c,
@@ -67,7 +71,7 @@ export const MARTA = {
   shoes: 0x6b4630,
   soles: 0x3d281b,
   // Rosto mais redondo, bochechas cheias.
-  head: { size: [0.153, 0.188, 0.17], jaw: 0.18, chin: 0.03, cheek: 0.09 },
+  head: { size: [0.153, 0.188, 0.17], jaw: 0.18, chin: 0.03, cheek: 0.09, flatFace: true },
   eyeR: 0.033,
   body: {
     shoulderX: 0.195,
@@ -187,7 +191,7 @@ function deformUnit(v, h) {
     const k = h.cheek * gauss(oy + 0.14, 0.16) * oz;
     v.x *= 1 + k;
     v.z *= 1 + k * 0.4;
-    for (const ex of [-0.37, 0.37]) v.z -= 0.03 * gauss(Math.hypot(ox - ex, oy - 0.08), 0.11) * oz;
+    if (!h.flatFace) for (const ex of [-0.37, 0.37]) v.z -= 0.03 * gauss(Math.hypot(ox - ex, oy - 0.08), 0.11) * oz;
     v.z += 0.02 * gauss(oy - 0.27, 0.06) * gauss(Math.abs(ox) - 0.35, 0.22) * oz;
   }
   if (v.z > 0.55) v.z = 0.55 + (v.z - 0.55) * 0.72;
@@ -387,7 +391,63 @@ function buildSmile(spec, head, k) {
   head.add(tube(lower.map(([a, b]) => facePoint(spec, a * k, b, 0.005)), 0.0065, spec.lips, { rough: 0.4 }));
 }
 
+// Rosto do avatar do Snapchat: a imagem (olhos e boca já alinhados numa posição
+// padrão por ref/avatars/align_faces.py) é projetada de frente sobre a cabeça,
+// numa casca fininha que acompanha a curvatura. A borda esfumada se funde na pele.
+const textureLoader = new THREE.TextureLoader();
+// Escala da projeção: maior = rosto menor na cabeça (cabe o cavanhaque acima do cachecol).
+const FACE_UV_X = 0.45;
+const FACE_UV_Y = 0.47;
+const faceTextures = new Map();
+function faceTexture(url) {
+  if (!faceTextures.has(url)) {
+    const tex = textureLoader.load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    faceTextures.set(url, tex);
+  }
+  return faceTextures.get(url);
+}
+
+function buildImageFace(spec, head) {
+  head.add(new THREE.Mesh(headGeometry(spec, 'head', () => new THREE.SphereGeometry(1, 56, 40)), mat(spec.skin, { rough: ROUGH.skin })));
+  const g = headGeometry(
+    spec,
+    'faceShell',
+    () => {
+      const sg = new THREE.SphereGeometry(1, 64, 48, Math.PI / 2 - 1.25, 2.5, Math.PI * 0.22, Math.PI * 0.78);
+      // UV por projeção frontal: olhos em (±0,37; 0,08) caem nos olhos da imagem.
+      const p = sg.attributes.position;
+      const uv = sg.attributes.uv;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).normalize();
+        uv.setXY(i, 0.5 + v.x * FACE_UV_X, 0.57 + (v.y - 0.08) * FACE_UV_Y);
+      }
+      return sg;
+    },
+    1.004,
+  );
+  const tex = faceTexture(spec.faceTexture);
+  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: ROUGH.skin, metalness: 0, depthWrite: false });
+  m.userData.shared = true;
+  const face = new THREE.Mesh(g, m);
+  face.renderOrder = 1;
+  head.add(face);
+  // Orelhas (a Marta tem o cabelo por cima).
+  if (spec.style === 'daniel') {
+    const [sx] = spec.head.size;
+    for (const side of [-1, 1]) {
+      const ear = mesh(geo('ear', () => new THREE.SphereGeometry(1, 16, 12)), spec.skin, sx * 0.99 * side, -0.005, -0.005, { rough: ROUGH.skin });
+      ear.scale.set(0.02, 0.038, 0.027);
+      head.add(ear);
+    }
+  }
+  return { eyes: [] };
+}
+
 function buildFace(spec, head) {
+  if (spec.faceTexture) return buildImageFace(spec, head);
   const eyes = buildEyes(spec, head);
   const daniel = spec.style === 'daniel';
   const skin = { rough: ROUGH.skin };
@@ -479,7 +539,8 @@ function danielHairDensity(x, y, z) {
 function martaHairDensity(x, y, z) {
   const ax = Math.abs(x);
   const front = ss(0.1, 0.5, z);
-  const face = ss(0.74, 0.6, ax) * ss(0.62, 0.55, y); // abertura do rosto
+  // Abertura do rosto (mais larga com o rosto do avatar, que já traz o cabelo em volta).
+  const face = MARTA.faceTexture ? ss(0.88, 0.76, ax) * ss(0.62, 0.55, y) : ss(0.74, 0.6, ax) * ss(0.62, 0.55, y);
   return 1 - face * front;
 }
 
@@ -490,10 +551,10 @@ function buildHair(spec, head) {
     : // Daniel: cabelo e barba na mesma casca, para a costeleta emendar na barba sem degrau.
       shellGeometry(
         spec,
-        'hairBeard',
+        spec.faceTexture ? 'hairOnly' : 'hairBeard',
         () => new THREE.SphereGeometry(1, 112, 64),
         1.03,
-        (x, y, z) => Math.max(danielHairDensity(x, y, z), beardDensity(x, y, z)),
+        (x, y, z) => Math.max(danielHairDensity(x, y, z), spec.faceTexture ? 0 : beardDensity(x, y, z)),
         spec.skin,
         spec.hair,
         {
@@ -519,7 +580,7 @@ function buildHair(spec, head) {
   const N = 26;
   for (let i = 0; i < N; i++) {
     const a = (-0.78 + (1.56 * i) / (N - 1)) * Math.PI; // 0 = frente
-    if (Math.abs(a) < 0.3 * Math.PI) continue; // rosto livre
+    if (Math.abs(a) < (spec.faceTexture ? 0.44 : 0.3) * Math.PI) continue; // rosto livre
     const s = Math.sin(a);
     const c = Math.cos(a);
     const frontish = Math.max(0, c); // 1 na frente, 0 dos lados e atrás
