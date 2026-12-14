@@ -129,7 +129,7 @@ export function disposeGroup(group) {
     const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     mats.forEach((m) => {
       if (m.userData.shared) return;
-      if (m.map && m.map !== getFlakeTexture()) m.map.dispose();
+      if (m.map && m.map !== getFlakeTexture() && !m.map.userData.shared) m.map.dispose();
       m.dispose();
     });
   });

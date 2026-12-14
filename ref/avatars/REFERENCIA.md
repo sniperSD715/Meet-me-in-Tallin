@@ -42,9 +42,14 @@ arte do Bitmoji. Os prints não entram no git nem no build.
 - Extra opcional (etapa 9): uma coroa dourada de brinquedo para ele e um
   chapéu de festa de bolinhas para ela, como piada interna, feitos do zero.
 
-## Rostos (atualização de 14/12)
-O Daniel pediu para usar exatamente o rosto dos avatares do Snapchat. Os rostos
-são recortados dos prints por `align_faces.py` (olhos e boca alinhados numa
-posição padrão, borda esfumada) e salvos em `src/assets/faces/`. Marta fica de
-óculos escuros, como no avatar dela. Para trocar por prints melhores (de frente,
-sem acessórios), basta ajustar os pontos dos olhos e da boca no script.
+## Bonecos do Bitmoji (decisão de 14/12)
+O Daniel pediu para usar os bonecos inteiros dos avatares do Snapchat, para a
+Marta reconhecer na hora. Não há modelo 3D do Bitmoji para baixar, então os
+bonecos são recortes dos prints (`cutout.py`) usados como figuras de papel no
+cenário. Hoje: `couple.webp` (os dois abraçados, ela de palhaça com óculos
+escuros e chapéu de festa, ele de camisa branca e coroa) e `daniel-wave.webp`.
+Para ter outras poses ou roupas de inverno: mandar stickers/prints do Bitmoji
+em PNG, de corpo inteiro, de preferência em fundo liso.
+
+Atenção: o Snapchat avisa a outra pessoa quando se tira print do perfil ou da
+conversa dela. Melhor salvar stickers por outro caminho.

@@ -170,12 +170,9 @@ export const content = {
 content.dev = {
   comingSoon: 'To be continued...',
   restart: 'Start over',
-  wave: 'Wave',
-  walk: 'Walk together',
   gameView: 'Game view',
-  faces: 'Faces',
-  fullBody: 'Full body',
-  dragToTurn: 'Drag to turn them around',
+  closeUp: 'Close up',
+  dragToWalk: 'Drag left or right to walk together',
 };
 
 export default content;

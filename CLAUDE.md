@@ -17,7 +17,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
 ## Comandos
 - `npm run dev -- --host` servidor de desenvolvimento acessível na rede
   (para testar: `?reset` apaga o progresso, `?scene=invite` ou `#invite` pula para uma cena,
-  `?scene=avatars` abre a vitrine dos bonecos)
+  `?scene=avatars` abre a vitrine dos bonecos: arrastar faz o casal andar)
 - `npm run build` build de produção em `dist/`
 - `npm run preview -- --host` testar o build
 
@@ -38,14 +38,13 @@ O plano completo, cena a cena, está em `PLANO.md`.
   `TODO:` em `content.js` (a função `isTodo` detecta).
 - Arte e nomes originais (exceto os rostos dos avatares, ver abaixo). Nada de
   asset pago ou de licença incerta.
-- Personagens: Daniel e Marta, cabeça grande, casaco, cachecol e gorro.
-  Corpo, roupa e cabelo são 3D feitos em código. ROSTOS: por decisão do Daniel
-  (14/12), usam a imagem do rosto dos avatares do Snapchat (Bitmoji) deles,
-  projetada na cabeça 3D (a Marta de óculos escuros, como no avatar dela).
-  Arquivos em `src/assets/faces/`, gerados por `ref/avatars/align_faces.py`
-  a partir dos prints. É arte da Snap, usada só neste presente particular e
-  sem fins comerciais (por isso o noindex). Os prints e as fotos reais ficam
-  fora do git e do build; os traços estão em `ref/avatars/REFERENCIA.md`.
+- Personagens: por decisão do Daniel (14/12), Daniel e Marta são os bonecos
+  dos avatares do Snapchat (Bitmoji) deles, inteiros, recortados dos prints
+  (`ref/avatars/cutout.py`, remoção de fundo com rembg) e salvos em
+  `src/assets/bitmoji/`. É arte da Snap, usada só neste presente particular,
+  sem fins comerciais (por isso o noindex). Não existe modelo 3D do Bitmoji
+  para baixar; os bonecos são figuras de papel em pé no cenário 3D.
+  Os prints e as fotos reais ficam fora do git e do build.
 - Música: caixinha de música de "O Tannenbaum" (domínio público) composta em
   código com Tone.js. Nenhuma música gravada de terceiros.
 - Página com noindex (`<meta name="robots">`, `public/robots.txt`,
@@ -63,16 +62,13 @@ O plano completo, cena a cena, está em `PLANO.md`.
   O progresso (cena atual, bilhetes, fotos) fica no localStorage.
 - `audio/audio.js`: `unlockAudio()` roda dentro do toque da abertura (iOS);
   o Tone.js é carregado sob demanda (chunk separado) com esse contexto.
-- `world/characters.js`: `createCharacter(DANIEL|MARTA)` e `createCouple()`
-  (poses idle/walk/wave, `holdHands()`). Estilo avatar 3D cartoon suave (pedido
-  do Daniel: nada de bloco quadrado): cabeça = esfera deformada (mandíbula,
-  queixo), olhos com íris e pálpebra que pisca, joelhos e cotovelos, casaco por
-  `LatheGeometry`. Traços em `ref/avatars/REFERENCIA.md`. Daniel: casaco
-  azul-marinho, cachecol creme, gorro cinza, barba curta e bigode. Marta: casaco
-  vermelho com cinto, cachecol amarelo, gorro creme com pompom, cabelo loiro
-  comprido, sardas, colar de coração. Geometrias e materiais compartilhados
-  (`userData.shared`). Câmera da praça: ~45°, uns 8 unidades dos bonecos
-  (ex.: [0, 5.5, 5.5]) para os rostos ficarem legíveis.
+- `world/bitmoji.js`: `createBitmoji('couple' | 'danielWave')` cria a figura
+  recortada: fica sempre de frente para a câmera e inclinada para trás (vista de
+  cima), com sombra no chão; `setWalking(true)` faz quicar e balançar;
+  `face(dx)` vira a figura para o lado do movimento (espelha como uma carta);
+  `update(dt, t, camera)` a cada quadro. Cores sem tone mapping (iguais ao
+  avatar). O casal (`couple`) já está abraçado, então "andar de mãos dadas"
+  é mover essa figura.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
