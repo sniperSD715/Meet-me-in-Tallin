@@ -6,6 +6,10 @@ import { createOldTown, createOlafSpire } from '../world/oldtown.js';
 import { createTownHall, createTree, createStalls, createCarousel, createSantaHouse, createSignpost, createStage, createFestoons, createCrowd } from '../world/market.js';
 import { disposeGroup } from '../world/stage.js';
 import { saveProgress } from '../sceneManager.js';
+import { isTodo } from '../content.js';
+import { STALLS, STALL_LAYOUT } from '../world/stallsConfig.js';
+import { createStallProps } from '../world/stallProps.js';
+import { createVendors } from '../world/vendors.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
 // Cena 6: praça da Prefeitura (Raekoja plats) no mercado de Natal, a partir
@@ -126,16 +130,31 @@ export function createSquare({ stage, ui, manager, content }) {
   const tree = createTree({ height: 13 });
   group.add(tree);
 
-  // Barracas em fileiras, com corredores (como nas fotos).
-  const stalls = [];
-  for (const x of [-12.5, -8.5, -4.5, 4.5, 8.5, 12.5]) {
-    stalls.push({ x, z: -6.4, ry: 0 });
-    stalls.push({ x, z: 7.4, ry: Math.PI });
+  // Barracas em fileiras, com corredores (como nas fotos), cada uma pela sua
+  // ficha (stallsConfig.js): estrutura numa malha por material, produtos
+  // instanciados por tipo e atendentes instanciados por peça.
+  const stalls = STALL_LAYOUT;
+  const built = createStalls(stalls, STALLS, c.stalls);
+  group.add(built.group);
+  const props = createStallProps(built.matrices, STALLS);
+  group.add(props.group);
+  const vendors = createVendors(built.matrices, STALLS);
+  group.add(vendors.group);
+  if (import.meta.env.DEV) {
+    const count = (o) => {
+      let n = 0;
+      o.traverse((m) => {
+        if (!m.geometry) return;
+        const g = m.geometry;
+        const k = (g.index ? g.index.count : g.attributes.position.count) / 3;
+        n += m.isInstancedMesh ? k * m.count : m.isPoints ? 0 : k;
+      });
+      return Math.round(n);
+    };
+    window.__squareStats = { structure: count(built.group), props: count(props.group), vendors: count(vendors.group) };
   }
-  stalls.push({ x: -13.5, z: 0.5, ry: Math.PI / 2, sign: content.glogi.title });
-  stalls.push({ x: 13.5, z: 0.5, ry: -Math.PI / 2, sign: content.gingerbread.title });
-  for (const x of [-15, -11, -7, 9.5, 13.5]) stalls.push({ x, z: -10.6, ry: 0 });
-  group.add(createStalls(stalls));
+  // Ponto na frente do balcão de cada barraca (para o balão e as fotos).
+  const fronts = stalls.map((st) => ({ id: st.id, x: st.x + Math.sin(st.ry) * 0.6, z: st.z + Math.cos(st.ry) * 0.6 }));
 
   const stageTent = createStage();
   stageTent.position.set(4.5, 0, -11.6);
@@ -178,6 +197,8 @@ export function createSquare({ stage, ui, manager, content }) {
   group.add(couple.group);
   couple.play('hold');
   let heading = Math.PI;
+  // Teste no computador: window.__squareDebug.go(x, z, yaw) teleporta o casal.
+  if (import.meta.env.DEV) window.__squareDebug = { go: (x, z, y = yaw, pt = pitch) => (pos.set(x, 0, z), (yaw = y), (pitch = pt)) };
 
   // Câmera em órbita: yaw (volta em torno do casal) e pitch (inclinação).
   let yaw = 0;
@@ -310,6 +331,127 @@ export function createSquare({ stage, ui, manager, content }) {
   let arrived = false;
   let timers = [];
 
+  // ---------- balão do atendente (um por vez, a menos de 2,5 m) ----------
+  const BUBBLE_DIST = 2.5;
+  const bubbleText = h('p', { class: 'bubble-text' });
+  const bubbleNote = h('p', { class: 'bubble-note' });
+  const bubble = h('div', { class: 'stall-bubble hidden' }, bubbleText, bubbleNote);
+  let bubbleId = null;
+  const headPos = new THREE.Vector3();
+  function bubbleFor(id) {
+    const st = c.stalls[id];
+    if (!st) return null;
+    if (id === 'c1') {
+      // Barraca secreta: sem vendedor; o bilhete só aparece quando o Daniel escrever.
+      const note = isTodo(st.note) && !import.meta.env.DEV ? '' : st.note;
+      return { text: st.foundLine, note };
+    }
+    return st.vendorLine ? { text: st.vendorLine, note: '' } : null;
+  }
+  function updateBubble() {
+    let best = null;
+    let bestD = BUBBLE_DIST;
+    for (const f of fronts) {
+      const d = Math.hypot(pos.x - f.x, pos.z - f.z);
+      if (d < bestD) (bestD = d), (best = f.id);
+    }
+    const info = best && !photoOpen ? bubbleFor(best) : null;
+    if (!info) {
+      if (bubbleId) bubble.classList.add('hidden');
+      bubbleId = null;
+      return;
+    }
+    if (best !== bubbleId) {
+      bubbleId = best;
+      bubbleText.textContent = info.text;
+      bubbleNote.textContent = info.note;
+      bubbleNote.style.display = info.note ? '' : 'none';
+      bubble.classList.remove('hidden');
+    }
+    const lay = stalls.find((st) => st.id === best);
+    if (vendors.heads[best]) headPos.copy(vendors.heads[best]);
+    else headPos.set(lay.x, 2.3, lay.z);
+    headPos.project(stage.camera);
+    const r = stage.renderer.domElement.getBoundingClientRect();
+    const half = bubble.offsetWidth / 2 + 8;
+    const x = THREE.MathUtils.clamp((headPos.x * 0.5 + 0.5) * r.width, half, r.width - half);
+    const y = Math.max(90, (-headPos.y * 0.5 + 0.5) * r.height);
+    bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
+
+  // ---------- fotos escondidas (só as que existem em public/photos) ----------
+  const photoSpots = [];
+  let photoOpen = false;
+  for (const [id, path] of Object.entries(c.hiddenPhotos ?? {})) {
+    const anchor = props.photoAnchors[id];
+    if (!anchor) continue;
+    const img = new Image();
+    img.onload = () => {
+      if (disposed) return;
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      const aspect = img.naturalWidth / img.naturalHeight || 1;
+      const ph = 0.3;
+      const pw = Math.min(0.42, ph * aspect);
+      const frame = new THREE.Mesh(new THREE.PlaneGeometry(pw + 0.05, ph + 0.09), new THREE.MeshStandardMaterial({ color: 0xfbf8f0, roughness: 0.8, side: THREE.DoubleSide }));
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex }));
+      pic.position.set(0, 0.02, 0.002);
+      const polaroid = new THREE.Group();
+      polaroid.add(frame, pic);
+      polaroid.position.copy(anchor.position);
+      polaroid.quaternion.copy(anchor.quaternion);
+      group.add(polaroid);
+      const f = fronts.find((x) => x.id === id);
+      photoSpots.push({ id, path, polaroid, x: f.x, z: f.z, found: progress.photos.includes(path) });
+    };
+    img.src = path;
+  }
+  const photoImg = h('img', { class: 'photo-img', alt: '' });
+  const photoCard = h(
+    'div',
+    { class: 'photo-card hidden' },
+    h('div', { class: 'photo-frame' }, photoImg, h('p', { class: 'photo-caption' }, c.photoFound), h('button', { class: 'btn', onclick: () => closePhoto() }, c.photoClose)),
+  );
+  function openPhoto(spot) {
+    spot.found = true;
+    if (!progress.photos.includes(spot.path)) progress.photos.push(spot.path);
+    saveProgress(progress);
+    photoImg.src = spot.path;
+    photoCard.classList.remove('hidden');
+    photoOpen = true;
+    input.x = input.y = 0;
+    sfx.yes();
+    buzz([15, 30, 15]);
+  }
+  function closePhoto() {
+    photoCard.classList.add('hidden');
+    photoOpen = false;
+  }
+  function updatePhotos(t) {
+    for (const sp of photoSpots) {
+      sp.polaroid.rotation.z = Math.sin(t * 1.3 + sp.x) * 0.05;
+      if (!sp.found && !photoOpen && !arrived && Math.hypot(pos.x - sp.x, pos.z - sp.z) < 1.6) openPhoto(sp);
+    }
+  }
+  let disposed = false;
+
+  // ---------- medidor de FPS (?fps) para testar no celular ----------
+  const showFps = new URLSearchParams(location.search).has('fps');
+  const fpsBox = showFps ? h('div', { class: 'fps-meter' }) : null;
+  let fpsFrames = 0;
+  let fpsTime = 0;
+  function updateFps(dt) {
+    if (!fpsBox) return;
+    fpsFrames++;
+    fpsTime += dt;
+    if (fpsTime < 0.5) return;
+    const info = stage.renderer.info.render;
+    fpsBox.textContent = `${Math.round(fpsFrames / fpsTime)} fps · ${info.calls} draws · ${(info.triangles / 1000).toFixed(0)}k tris`;
+    fpsFrames = 0;
+    fpsTime = 0;
+  }
+
   function arrive(target) {
     if (arrived) return;
     arrived = true;
@@ -323,7 +465,8 @@ export function createSquare({ stage, ui, manager, content }) {
 
   return {
     enter() {
-      ui.append(screen, joyZone, lookZone);
+      ui.append(screen, joyZone, lookZone, bubble, photoCard);
+      if (fpsBox) ui.append(fpsBox);
       joy = nipplejs.create({ zone: joyZone, mode: 'dynamic', color: '#fff6e6', size: 120, threshold: 0.05 });
       joy.on('move', (evt, data) => {
         const d = data ?? evt.data;
@@ -361,7 +504,7 @@ export function createSquare({ stage, ui, manager, content }) {
       const ix = input.x + (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
       const iy = input.y + (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0) - (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0);
       const mag = Math.min(1, Math.hypot(ix, iy));
-      const moving = !arrived && mag > 0.08;
+      const moving = !arrived && !photoOpen && mag > 0.08;
       if (moving) {
         // Movimento relativo à câmera: para cima = para onde a câmera olha.
         const nx = ix / (Math.hypot(ix, iy) || 1);
@@ -398,6 +541,11 @@ export function createSquare({ stage, ui, manager, content }) {
 
       carousel.update(dt, t);
       crowd.update(dt, t);
+      props.update(dt, t, stage.camera.position);
+      vendors.update(dt, t, stage.camera.position);
+      updatePhotos(t);
+      updateBubble();
+      updateFps(dt);
       updatePath(t);
       markers.forEach((m, i) => {
         m.userData.arrow.position.y = 2.6 + Math.sin(t * 3 + i) * 0.25;
@@ -411,6 +559,7 @@ export function createSquare({ stage, ui, manager, content }) {
     },
 
     exit() {
+      disposed = true;
       timers.forEach(clearTimeout);
       stage.setMood('bright');
       joy?.destroy();

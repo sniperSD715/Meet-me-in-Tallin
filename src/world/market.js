@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { collector, at, box, windowAt } from './oldtown.js';
 
 // Mercado de Natal da Raekoja plats: Prefeitura gótica com a torre fina,
@@ -17,7 +18,71 @@ const EXTRA = {
   santaRed: () => new THREE.MeshStandardMaterial({ color: 0xb8212c, roughness: 0.7 }),
   cream: () => new THREE.MeshStandardMaterial({ color: 0xf3e6c8, roughness: 0.8 }),
   bulbs: () => new THREE.MeshBasicMaterial({ vertexColors: true }),
+  // Tons de madeira das barracas (parede e tábua de destaque).
+  w_dark: () => new THREE.MeshStandardMaterial({ color: 0x5e3b22, roughness: 0.85 }),
+  w_darkA: () => new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.85 }),
+  w_medium: () => new THREE.MeshStandardMaterial({ color: 0x8c5c36, roughness: 0.85 }),
+  w_mediumA: () => new THREE.MeshStandardMaterial({ color: 0xab7748, roughness: 0.85 }),
+  w_reddish: () => new THREE.MeshStandardMaterial({ color: 0x7a3a26, roughness: 0.85 }),
+  w_reddishA: () => new THREE.MeshStandardMaterial({ color: 0x9c5236, roughness: 0.85 }),
+  w_tallinnRed: () => new THREE.MeshStandardMaterial({ color: 0xd6954c, roughness: 0.8 }), // madeira clara cor de mel
+  w_tallinnRedA: () => new THREE.MeshStandardMaterial({ color: 0xe8b06a, roughness: 0.8 }),
+  inside: () => new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 }),
+  shelf: () => new THREE.MeshStandardMaterial({ color: 0xb98a5a, roughness: 0.85 }),
+  tRed: () => new THREE.MeshStandardMaterial({ color: 0xb3202c, roughness: 0.65 }),
+  ornament: () => new THREE.MeshStandardMaterial({ map: ornamentTexture(), roughness: 0.65 }),
+  copper: () => new THREE.MeshStandardMaterial({ color: 0xc46a32, roughness: 0.3, metalness: 0.8 }),
+  barrel: () => new THREE.MeshStandardMaterial({ color: 0x7a4a26, roughness: 0.85 }),
+  straw: () => new THREE.MeshStandardMaterial({ color: 0xd8b860, roughness: 0.95 }),
+  wicker: () => new THREE.MeshStandardMaterial({ color: 0xb08040, roughness: 0.95 }),
+  jute: () => new THREE.MeshStandardMaterial({ color: 0xa88a5a, roughness: 1 }),
+  yarnRed: () => new THREE.MeshStandardMaterial({ color: 0xc8283c, roughness: 1 }),
+  mailRed: () => new THREE.MeshStandardMaterial({ color: 0xc0202a, roughness: 0.4, metalness: 0.3 }),
+  plaid: () => new THREE.MeshStandardMaterial({ color: 0x9a2a2a, roughness: 0.9 }),
 };
+
+// Ornamento popular estoniano: faixa vermelha com losangos e cruzinhas brancas.
+let ornamentTex = null;
+function ornamentTexture() {
+  if (ornamentTex) return ornamentTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b3202c';
+  g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#fff6ea';
+  g.fillRect(0, 6, 128, 3);
+  g.fillRect(0, 55, 128, 3);
+  for (const cx of [32, 96]) {
+    g.beginPath();
+    g.moveTo(cx, 14);
+    g.lineTo(cx + 18, 32);
+    g.lineTo(cx, 50);
+    g.lineTo(cx - 18, 32);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#b3202c';
+    g.beginPath();
+    g.moveTo(cx, 22);
+    g.lineTo(cx + 10, 32);
+    g.lineTo(cx, 42);
+    g.lineTo(cx - 10, 32);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fff6ea';
+    g.fillRect(cx - 2, 29, 4, 6);
+  }
+  for (const cx of [0, 64, 128]) {
+    g.fillRect(cx - 2, 24, 4, 16);
+    g.fillRect(cx - 8, 30, 16, 4);
+  }
+  ornamentTex = new THREE.CanvasTexture(c);
+  ornamentTex.colorSpace = THREE.SRGBColorSpace;
+  ornamentTex.wrapS = THREE.RepeatWrapping;
+  ornamentTex.anisotropy = 4;
+  return ornamentTex;
+}
 
 // Lâmpadas coloridas (ou quentes) como pontos brilhantes numa malha só.
 function bulbs(c, points, palette = [0xffd27a]) {
@@ -35,7 +100,7 @@ function bulbs(c, points, palette = [0xffd27a]) {
 
 // O coletor do oldtown descarta cores; aqui precisamos delas para as lâmpadas.
 function marketCollector() {
-  const c = collector(EXTRA);
+  const c = collector(EXTRA, { uvKeys: ['ornament'] });
   const colored = [];
   c.addColored = (key, geo, m) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -364,15 +429,180 @@ export function createSignpost(text, dir = -1) {
 
 // ---------- conjunto de barracas (uma malha só por material) ----------
 
-// Uma barraca dentro de um coletor já posicionado (c.base).
-function stallInto(c) {
-  const W = 3;
-  const D = 2.4;
-  const H = 2.3;
-  box(c, 'plankDark', W, H, D, 0, H / 2, -D / 2);
-  for (let i = 0; i < 7; i++) box(c, 'plank', 0.05, H, 0.04, -W / 2 + 0.2 + i * 0.43, H / 2, 0.02);
-  box(c, 'arch', W - 0.5, 1.05, 0.1, 0, 1.7, 0.0); // balcão iluminado por dentro
-  box(c, 'plank', W + 0.2, 0.12, 0.6, 0, 1.12, 0.25);
+// Medidas da barraca (frente em z = 0, olhando para +z; fundo em z = -D).
+export const STALL = { W: 3, D: 2.4, H: 2.3, COUNTER_Y: 1.12, WIN_TOP: 2.18 };
+
+// Caixa com o ornamento estoniano: o padrão se repete ao longo da largura.
+function ornBox(c, w, h, d, x, y, z, ry = 0, rz = 0, rx = 0) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  const rep = Math.max(1, Math.round(w / (h * 2)));
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * rep);
+  c.add('ornament', g, at(x, y, z, ry, rz, rx));
+}
+
+function starGeometry(r = 0.32) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const rr = i % 2 ? r * 0.43 : r;
+    if (i === 0) s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    else s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false });
+  g.translate(0, 0, -0.04);
+  return g;
+}
+
+// Objetos na frente da barraca (coordenadas da barraca).
+function stallFront(c, type) {
+  const barrel = (x, z, h = 0.8, r = 0.3) => {
+    c.add('barrel', new THREE.CylinderGeometry(r * 0.92, r * 0.92, h, 12), at(x, h / 2, z));
+    c.add('barrel', new THREE.CylinderGeometry(r, r, h * 0.6, 12), at(x, h / 2, z));
+    for (const y of [0.15, h - 0.15]) c.add('iron', new THREE.TorusGeometry(r * 0.97, 0.02, 4, 16).rotateX(Math.PI / 2), at(x, y, z));
+  };
+  const crate = (x, y, z, s = 0.5, key = 'w_mediumA') => {
+    box(c, key, s, s * 0.7, s, x, y + s * 0.35, z);
+    box(c, 'w_darkA', s + 0.02, 0.05, s + 0.02, x, y + s * 0.6, z);
+  };
+  switch (type) {
+    case 'barrels':
+      barrel(-1.05, 1.05);
+      barrel(1.05, 1.05);
+      // Banco com manta xadrez (onde os dois sentam na cena 7).
+      box(c, 'w_darkA', 1.5, 0.08, 0.42, 0, 0.46, 1.75);
+      for (const x of [-0.6, 0.6]) box(c, 'w_dark', 0.08, 0.44, 0.34, x, 0.22, 1.75);
+      box(c, 'plaid', 0.6, 0.03, 0.44, -0.25, 0.51, 1.75);
+      break;
+    case 'barrel':
+      barrel(1.05, 1.0, 1.05, 0.32);
+      break;
+    case 'barrelJars':
+      barrel(1.05, 1.0, 0.85);
+      for (let i = 0; i < 3; i++) c.add('gold', new THREE.CylinderGeometry(0.05, 0.05, 0.1, 8), at(0.95 + i * 0.1, 0.9, 1.0));
+      break;
+    case 'basket':
+    case 'yarn':
+      c.add('wicker', new THREE.CylinderGeometry(0.42, 0.34, 0.42, 14), at(1.0, 0.21, 0.95));
+      for (let i = 0; i < 4; i++) c.add(type === 'yarn' ? (i % 2 ? 'yarnRed' : 'cream') : 'w_reddishA', new THREE.IcosahedronGeometry(0.13, 1), at(0.85 + (i % 2) * 0.28, 0.45, 0.85 + (i >> 1) * 0.22));
+      break;
+    case 'crates':
+    case 'strawCrates':
+      crate(-1.05, 0, 0.95);
+      crate(-1.05, 0.35, 0.95, 0.42);
+      crate(1.05, 0, 0.95, 0.46);
+      if (type === 'strawCrates') for (const x of [-1.05, 1.05]) box(c, 'straw', 0.4, 0.06, 0.4, x, x < 0 ? 0.68 : 0.36, 0.95);
+      break;
+    case 'crate':
+      crate(1.0, 0, 0.95, 0.55);
+      break;
+    case 'lanterns':
+      for (const x of [-1.15, 1.15]) {
+        box(c, 'iron', 0.22, 0.03, 0.22, x, 0.02, 0.8);
+        c.add('lamp', new THREE.CylinderGeometry(0.08, 0.08, 0.22, 8), at(x, 0.15, 0.8));
+        c.add('iron', new THREE.ConeGeometry(0.15, 0.12, 4), at(x, 0.32, 0.8, Math.PI / 4));
+      }
+      break;
+    case 'sack':
+      c.add('jute', new THREE.CylinderGeometry(0.26, 0.3, 0.5, 12), at(1.0, 0.25, 0.95));
+      c.add('w_reddishA', new THREE.SphereGeometry(0.24, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), at(1.0, 0.47, 0.95));
+      break;
+    case 'snowkid':
+      for (const [r, y] of [[0.3, 0.28], [0.22, 0.72], [0.16, 1.02]]) c.add('snow', new THREE.IcosahedronGeometry(r, 2), at(1.1, y, 1.0));
+      c.add('tRed', new THREE.TorusGeometry(0.17, 0.04, 6, 14).rotateX(Math.PI / 2), at(1.1, 0.9, 1.0));
+      c.add('lamp', new THREE.ConeGeometry(0.03, 0.12, 6).rotateX(Math.PI / 2), at(1.1, 1.02, 1.18));
+      break;
+    case 'mailbox':
+      box(c, 'iron', 0.08, 1.0, 0.08, 1.35, 0.5, 0.7);
+      box(c, 'mailRed', 0.36, 0.45, 0.3, 1.35, 1.15, 0.7);
+      c.add('mailRed', new THREE.CylinderGeometry(0.15, 0.15, 0.36, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), at(1.35, 1.38, 0.7));
+      break;
+    case 'beehive':
+      for (let i = 0; i < 3; i++) box(c, 'white', 0.5, 0.24, 0.42, 1.05, 0.12 + i * 0.25, 0.95);
+      box(c, 'w_darkA', 0.6, 0.06, 0.5, 1.05, 0.78, 0.95);
+      break;
+    case 'rockinghorse': {
+      const x = 1.05;
+      c.add('santaRed', new THREE.CapsuleGeometry(0.17, 0.5, 4, 10).rotateZ(Math.PI / 2), at(x, 0.62, 1.0, Math.PI / 2));
+      c.add('santaRed', new THREE.CapsuleGeometry(0.11, 0.26, 4, 8).rotateZ(-0.5), at(x, 0.85, 1.32, Math.PI / 2));
+      for (const dx of [-0.14, 0.14]) c.add('w_mediumA', new THREE.TorusGeometry(0.55, 0.03, 4, 16, 1.4).rotateZ(-Math.PI / 2 - 0.7), at(x + dx, 0.58, 1.0, Math.PI / 2));
+      c.add('cream', new THREE.BoxGeometry(0.08, 0.2, 0.3), at(x, 0.88, 0.95));
+      break;
+    }
+    case 'log':
+      c.add('barrel', new THREE.CylinderGeometry(0.25, 0.27, 0.55, 10), at(1.05, 0.28, 0.95));
+      box(c, 'w_mediumA', 0.04, 0.5, 0.04, 1.08, 0.72, 0.95, 0, 0.35);
+      box(c, 'iron', 0.04, 0.12, 0.2, 1.0, 0.92, 0.95, 0, 0.35);
+      break;
+    default:
+      break;
+  }
+}
+
+// Item grande no balcão (cobre): caldeirão, chapa, tacho ou jarras.
+function stallBig(c, type) {
+  const y = STALL.COUNTER_Y + 0.06;
+  switch (type) {
+    case 'cauldron':
+      c.add('copper', new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), at(0, y + 0.3, 0.15));
+      c.add('copper', new THREE.TorusGeometry(0.3, 0.025, 6, 20).rotateX(Math.PI / 2), at(0, y + 0.3, 0.15));
+      c.add('plaid', new THREE.CylinderGeometry(0.27, 0.27, 0.02, 16), at(0, y + 0.27, 0.15));
+      box(c, 'iron', 0.03, 0.5, 0.03, 0.18, y + 0.45, 0.1, 0, -0.5);
+      break;
+    case 'griddle':
+      box(c, 'iron', 1.2, 0.07, 0.45, 0, y + 0.035, 0.15);
+      for (let i = 0; i < 4; i++) c.add('plaid', new THREE.TorusGeometry(0.08, 0.03, 5, 12, 5.5).rotateX(Math.PI / 2), at(-0.4 + i * 0.27, y + 0.09, 0.15));
+      break;
+    case 'pan':
+      c.add('copper', new THREE.CylinderGeometry(0.32, 0.26, 0.14, 16), at(0, y + 0.07, 0.15));
+      c.add('w_reddishA', new THREE.CylinderGeometry(0.29, 0.29, 0.02, 16), at(0, y + 0.13, 0.15));
+      box(c, 'w_mediumA', 0.03, 0.45, 0.03, 0.12, y + 0.3, 0.15, 0, 0.5);
+      break;
+    case 'jugs':
+      for (const x of [-0.25, 0.25]) {
+        c.add('copper', new THREE.CylinderGeometry(0.1, 0.13, 0.32, 12), at(x, y + 0.16, 0.12));
+        c.add('copper', new THREE.TorusGeometry(0.07, 0.015, 4, 10), at(x + 0.13, y + 0.18, 0.12));
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+// Uma barraca pela ficha, dentro de um coletor já posicionado (c.base).
+function stallInto(c, cfg) {
+  const { W, D, H, COUNTER_Y, WIN_TOP } = STALL;
+  const wood = `w_${cfg.wood}`;
+  const woodA = `${wood}A`;
+  const red = cfg.wood === 'tallinnRed';
+  // Paredes: fundo, laterais e a frente com o vão de venda aberto.
+  box(c, wood, W, H, 0.08, 0, H / 2, -D + 0.04);
+  for (const sx of [-1, 1]) box(c, wood, 0.08, H, D, sx * (W / 2 - 0.04), H / 2, -D / 2);
+  box(c, wood, W, COUNTER_Y, 0.08, 0, COUNTER_Y / 2, -0.04);
+  box(c, wood, W, H - WIN_TOP, 0.08, 0, (H + WIN_TOP) / 2, -0.04);
+  for (const sx of [-1, 1]) box(c, wood, 0.25, WIN_TOP - COUNTER_Y, 0.08, sx * (W / 2 - 0.125), (COUNTER_Y + WIN_TOP) / 2, -0.04);
+  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) box(c, woodA, 0.03, H, 0.06, sx * (W / 2 + 0.005), H / 2, -0.3 - i * 0.45);
+  // Frente do balcão: vermelha com ornamento (vermelho de Tallinn) ou tábuas.
+  if (red) {
+    box(c, 'tRed', W, COUNTER_Y - 0.05, 0.03, 0, (COUNTER_Y - 0.05) / 2, 0.01);
+    ornBox(c, W, 0.22, 0.035, 0, COUNTER_Y - 0.2, 0.012);
+  } else {
+    for (let i = 0; i < 7; i++) box(c, woodA, 0.05, COUNTER_Y, 0.03, -W / 2 + 0.2 + i * 0.43, COUNTER_Y / 2, 0.01);
+  }
+  // Interior: chão escuro e duas prateleiras no fundo.
+  box(c, 'inside', W - 0.16, 0.04, D - 0.16, 0, 0.02, -D / 2);
+  for (const y of [1.42, 1.82]) box(c, 'shelf', W - 0.2, 0.04, 0.38, 0, y, -D + 0.27);
+  // Balcão.
+  box(c, red ? 'w_tallinnRedA' : woodA, W + 0.2, 0.1, 0.6, 0, COUNTER_Y + 0.05, 0.18);
+  if (cfg.big) stallBig(c, cfg.big);
+  // Toldo basculante (tampa de madeira escorada para cima).
+  if (cfg.shutter) {
+    const len = 0.85;
+    const a = 0.55;
+    box(c, woodA, W - 0.3, 0.04, len, 0, WIN_TOP + Math.sin(a) * len * 0.5, 0.04 + Math.cos(a) * len * 0.5, 0, 0, -a);
+    for (const sx of [-1, 1]) box(c, 'w_dark', 0.03, 0.03, 0.62, sx * (W / 2 - 0.3), WIN_TOP + 0.18, 0.3, 0, 0, -1.1);
+  }
   // Telhado grosso de neve (como nas fotos: as barracas ficam brancas por cima).
   const s = new THREE.Shape();
   s.moveTo(-D / 2 - 0.45, 0);
@@ -384,38 +614,108 @@ function stallInto(c) {
   const g = new THREE.ExtrudeGeometry(s, { depth: W + 0.5, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 });
   g.translate(0, 0, -(W + 0.5) / 2);
   c.add('snow', g, at(0, H, -D / 2, Math.PI / 2));
-  box(c, 'plankDark', W + 0.6, 0.12, 0.1, 0, H + 0.02, 0.45);
+  // Testeira (beira do telhado) e faixa da placa.
+  if (red) {
+    ornBox(c, W + 0.6, 0.16, 0.06, 0, H + 0.03, 0.47);
+    box(c, 'tRed', 2.5, 0.72, 0.05, 0, 3.02, 0.47, 0, 0, -0.15);
+  } else {
+    box(c, 'w_dark', W + 0.6, 0.14, 0.08, 0, H + 0.03, 0.47);
+    box(c, 'w_dark', 2.5, 0.72, 0.05, 0, 3.02, 0.47, 0, 0, -0.15);
+  }
+  // Guirlanda sobre o vão.
+  for (let i = 0; i < 11; i++) {
+    const x = -W / 2 + 0.25 + i * 0.25;
+    c.add('pine', new THREE.IcosahedronGeometry(0.13, 0), at(x, WIN_TOP - 0.02 - 0.06 * Math.sin((i / 10) * Math.PI), 0.08));
+    if (cfg.garland !== 'green' && i % 2) {
+      const key = cfg.garland === 'brazil' ? (i % 4 === 1 ? 'green' : 'straw') : i % 4 === 1 ? 'santaRed' : 'gold';
+      c.add(key, new THREE.IcosahedronGeometry(0.06, 1), at(x, WIN_TOP - 0.13 - 0.06 * Math.sin((i / 10) * Math.PI), 0.14));
+    }
+  }
+  // Topo: estrela iluminada ou pinheirinho na cumeeira.
+  if (cfg.top === 'star') c.add('lamp', starGeometry(0.3), at(0, H + 1.65, -D / 2 + 0.3));
+  if (cfg.top === 'pine') {
+    c.add('pine', new THREE.ConeGeometry(0.28, 0.75, 8), at(0, H + 1.65, -D / 2 + 0.3));
+    c.add('snow', new THREE.ConeGeometry(0.14, 0.22, 8), at(0, H + 1.93, -D / 2 + 0.3));
+  }
   // Luzinhas quentes na beira do telhado.
   const pts = [];
   for (let i = 0; i <= 10; i++) pts.push([-W / 2 - 0.2 + ((W + 0.4) * i) / 10, H - 0.08 - 0.1 * Math.sin((i / 10) * Math.PI * 4) ** 2, 0.5]);
   bulbs(c, pts, [0xffd27a, 0xfff0c4]);
+  stallFront(c, cfg.front);
+}
+
+// Placas: todas num atlas de canvas (uma textura e um desenho só).
+function signsAtlas(list) {
+  const CW = 512;
+  const CH = 160;
+  const cols = 2;
+  const rows = Math.ceil(list.length / cols);
+  const cv = document.createElement('canvas');
+  cv.width = CW * cols;
+  cv.height = THREE.MathUtils.ceilPowerOfTwo(CH * rows);
+  const g = cv.getContext('2d');
+  const cells = list.map((it, i) => {
+    const x = (i % cols) * CW;
+    const y = Math.floor(i / cols) * CH;
+    g.fillStyle = it.red ? '#fff6ea' : '#7a2a1d';
+    g.beginPath();
+    g.roundRect(x + 6, y + 6, CW - 12, CH - 12, 26);
+    g.fill();
+    g.strokeStyle = it.red ? '#b3202c' : '#f2c14e';
+    g.lineWidth = 8;
+    g.stroke();
+    g.fillStyle = it.red ? '#b3202c' : '#fff6e6';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    let size = 64;
+    do {
+      g.font = `800 ${size}px system-ui, sans-serif`;
+      size -= 4;
+    } while (g.measureText(it.sign).width > CW - 60 && size > 22);
+    g.fillText(it.sign, x + CW / 2, y + 66);
+    g.font = '600 28px system-ui, sans-serif';
+    g.globalAlpha = 0.85;
+    g.fillText(it.signSub ?? '', x + CW / 2, y + 120);
+    g.globalAlpha = 1;
+    return { u0: x / cv.width, v0: 1 - (y + CH) / cv.height, u1: (x + CW) / cv.width, v1: 1 - y / cv.height };
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return { tex, cells };
 }
 
 /**
- * stalls: [{ x, z, ry, sign }] — olham para +z antes de ry. Placas com texto
- * (do content.js) ficam como malhas próprias.
+ * Barracas do mercado, todas numa malha só por material.
+ * layout: [{ id, x, z, ry }] (posições do square.js); configs: STALLS
+ * (stallsConfig.js); texts: content.square.stalls (placa e subtítulo).
+ * Retorna { group, matrices: { id: Matrix4 } } para o interior e os atendentes.
  */
-export function createStalls(stalls) {
+export function createStalls(layout, configs, texts) {
   const c = marketCollector();
-  const signs = [];
-  for (const st of stalls) {
-    c.base = new THREE.Matrix4().compose(new THREE.Vector3(st.x, 0, st.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, st.ry, 0)), new THREE.Vector3(1, 1, 1));
-    stallInto(c);
-    if (st.sign) signs.push(st);
+  const matrices = {};
+  for (const st of layout) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(st.x, 0, st.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, st.ry, 0)), new THREE.Vector3(1, 1, 1));
+    matrices[st.id] = m;
+    c.base = m;
+    stallInto(c, configs[st.id]);
   }
   c.base = null;
   const group = c.build();
-  for (const st of signs) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(st.sign), transparent: true }));
-    const holder = new THREE.Group();
-    holder.position.set(st.x, 0, st.z);
-    holder.rotation.y = st.ry;
-    m.position.set(0, 3.0, 0.55);
-    m.rotation.x = -0.15;
-    holder.add(m);
-    group.add(holder);
-  }
-  return group;
+  // Placas (estoniano grande, inglês menor) num desenho só.
+  const list = layout.map((st) => ({ ...texts[st.id], red: configs[st.id].wood === 'tallinnRed', m: matrices[st.id] }));
+  const { tex, cells } = signsAtlas(list);
+  const geos = list.map((it, i) => {
+    const pg = new THREE.PlaneGeometry(2.3, 0.72);
+    const uv = pg.attributes.uv;
+    const cl = cells[i];
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, cl.u0 + uv.getX(k) * (cl.u1 - cl.u0), cl.v0 + uv.getY(k) * (cl.v1 - cl.v0));
+    pg.applyMatrix4(at(0, 3.02, 0.5, 0, 0, -0.15));
+    pg.applyMatrix4(it.m);
+    return pg;
+  });
+  group.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ map: tex, transparent: true })));
+  return { group, matrices };
 }
 
 // ---------- palco iluminado (tenda branca) ----------

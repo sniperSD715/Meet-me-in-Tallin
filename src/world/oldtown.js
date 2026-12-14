@@ -27,8 +27,10 @@ const MATS = {
 };
 
 // Coletor: geometrias por material, juntadas no fim.
-export function collector(extra = {}) {
+export function collector(extra = {}, opts = {}) {
   // extra: { chave: () => material } para materiais além dos de MATS.
+  // opts.uvKeys: materiais com textura (essas peças mantêm as coordenadas de textura).
+  const uvKeys = new Set(opts.uvKeys ?? []);
   const bins = new Map();
   const wall = new Map(); // materiais de fachada por cor
   const api = {
@@ -39,7 +41,7 @@ export function collector(extra = {}) {
       const g = geo.index ? geo.toNonIndexed() : geo.clone();
       if (matrix) g.applyMatrix4(matrix);
       if (api.base) g.applyMatrix4(api.base);
-      for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
+      for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal' && !(n === 'uv' && uvKeys.has(key))) g.deleteAttribute(n);
       if (!bins.has(key)) bins.set(key, []);
       bins.get(key).push(g);
     },

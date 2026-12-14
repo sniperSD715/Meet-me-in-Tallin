@@ -85,6 +85,45 @@ export const content = {
     joystickHint: 'Drag to walk together',
     goalIcon: '★',
     rotateHint: 'Drag on the right side to look around',
+    // Barracas do mercado (PLANO.md, seção 12). Placa em estoniano, inglês menor embaixo.
+    stalls: {
+      glogi: { sign: 'Glögi', signSub: 'Hot mulled wine', vendorLine: 'Tere! Two glögi? With almonds, of course.' },
+      gingerbread: { sign: 'Piparkoogid', signSub: 'Gingerbread', vendorLine: "Want to decorate one? It's a tradition here." },
+      a1: { sign: 'Verivorst', signSub: 'Hot Estonian food', vendorLine: "Verivorst! Christmas isn't Christmas without it." },
+      a2: { sign: 'Leib ja kringel', signSub: 'Rye bread and kringle', vendorLine: 'Fresh leib, still warm. Aitäh for stopping by!' },
+      a3: { sign: 'Jõuluehted', signSub: 'Glass ornaments', vendorLine: "Each one is blown by hand. Careful, they're fragile!" },
+      a4: { sign: 'Küünlad', signSub: 'Candles', vendorLine: 'Beeswax from Saaremaa. Smells like summer.' },
+      a5: { sign: 'Martsipan', signSub: 'Tallinn marzipan', vendorLine: 'Marzipan pigs bring luck for the new year!' },
+      a6: { sign: 'Röstitud mandlid', signSub: 'Roasted almonds', vendorLine: 'Cinnamon almonds! Smell that? Here, try one.' },
+      b1: { sign: 'Kuum šokolaad', signSub: 'Hot chocolate', vendorLine: 'Extra marshmallows for the cold ones!' },
+      b2: { sign: 'Villased sokid', signSub: 'Wool socks and mittens', vendorLine: 'Knitted by my own hands. Your feet will thank you.' },
+      b3: { sign: 'Mütsid', signSub: 'Warm hats', vendorLine: 'Minus ten tonight! You need a proper hat.' },
+      b4: { sign: 'Jõulukaardid', signSub: 'Christmas cards', vendorLine: 'Sending love far away? Cards reach anywhere.' },
+      b5: { sign: 'Mesi', signSub: 'Honey', vendorLine: 'Linden honey, from the countryside. Taste?' },
+      b6: { sign: 'Puidust mänguasjad', signSub: 'Wooden toys', vendorLine: 'Every toy made in my workshop. Spin the top!' },
+      c1: {
+        sign: 'Brasiilia nurk',
+        signSub: 'A taste of Brazil',
+        vendorLine: null, // sem atendente, de propósito
+        foundLine: 'Found it! A little piece of my home.',
+        takeOne: 'Take one',
+        note: 'TODO: bilhete da barraca secreta (Daniel escreve)',
+      },
+      c2: { sign: 'Kadakas', signSub: 'Juniper wood crafts', vendorLine: 'Juniper from Saaremaa. It smells like the island.' },
+      c3: { sign: 'Lina ja tikandid', signSub: 'Linen and embroidery', vendorLine: 'Every pattern tells a story from a different village.' },
+      c4: { sign: 'Keraamika', signSub: 'Handmade ceramics', vendorLine: 'Little Old Town houses. Put a candle inside!' },
+      c5: { sign: 'Sinep ja moos', signSub: 'Mustard and jam', vendorLine: 'Estonian mustard, very strong. Be brave!' },
+    },
+    // Fotos escondidas: arquivo em public/photos por barraca. Foto que não
+    // existir simplesmente não aparece (pode apagar a linha também).
+    hiddenPhotos: {
+      a3: 'photos/1.jpg',
+      b2: 'photos/2.jpg',
+      b6: 'photos/3.jpg',
+      c2: 'photos/4.jpg',
+      c1: 'photos/5.jpg',
+    },
+    photoClose: 'Close',
     goals: {
       glogi: 'Find the glögi stall',
       gingerbread: 'Visit the piparkoogid stall',

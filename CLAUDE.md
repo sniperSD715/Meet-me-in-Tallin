@@ -111,7 +111,22 @@ O plano completo, cena a cena, está em `PLANO.md`.
   computador); o movimento é relativo à câmera; a câmera não entra nas casas.
   Clima 'evening' (`stage.setMood`). Objetivos: glogi, gingerbread, tree,
   carousel (opcional), rink, viewpoint; `progress.squareStep` guarda o próximo.
-  Avatares com `setFar(true)`. ~150 chamadas de desenho.
+  Avatares com `setFar(true)`.
+- Barracas (PLANO.md, seção 12): 19 fichas. Textos em `content.square.stalls`
+  (sign, signSub, vendorLine; c1 é a barraca secreta, sem vendedor, com bilhete
+  TODO); visual em `world/stallsConfig.js` (`STALLS` + `STALL_LAYOUT`, as
+  posições não mudam). `market.js#createStalls` monta todas numa malha por
+  material (tom tallinnRed: madeira mel + testeira/faixa/balcão vermelhos com
+  ornamento de losangos em canvas) e as placas num atlas. `world/stallProps.js`:
+  kit de produtos em InstancedMesh por tipo, fundos num atlas, vapor, chamas,
+  móbile, âncoras das fotos. `world/vendors.js`: atendentes por peça
+  instanciada, animação só perto da câmera. Balão a < 2,5 m (um por vez); fotos
+  escondidas (a3, b2, b6, c2, c1) só aparecem se o arquivo existir em
+  `public/photos` (`content.square.hiddenPhotos`) e vão para `progress.photos`.
+  Interior: ~24k triângulos de produtos + ~12k de atendentes (< 40k).
+  Praça inteira ~230 chamadas de desenho e ~260-290k triângulos.
+  `?fps` mostra FPS, chamadas e triângulos; em DEV `__squareDebug.go(x, z, yaw, pitch)`
+  teleporta o casal e `__squareStats` dá os triângulos por camada.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
