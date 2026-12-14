@@ -55,6 +55,10 @@ O plano completo, cena a cena, está em `PLANO.md`.
   código com Tone.js. Nenhuma música gravada de terceiros.
 - Página com noindex (`<meta name="robots">`, `public/robots.txt`,
   `public/_headers`). Nenhum dado pessoal (telefone, e-mail) no código.
+- Personalização fica para o FIM (decisão do Daniel, 14/12): fotos, bilhetes,
+  mensagens, memórias e avatares finais ele faz de uma vez só na etapa 9.
+  Até lá, seguir o desenvolvimento do jogo com placeholders TODO e sem
+  pedir esse conteúdo.
 - Uma etapa por vez. No fim de cada etapa: rodar o build, dizer como testar
   no celular e propor um commit.
 - Falar com o Daniel em português.
