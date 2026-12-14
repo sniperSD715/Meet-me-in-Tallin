@@ -1,0 +1,75 @@
+# Meet Me in Tallinn — guia para as sessões
+
+## Objetivo
+Presente de Natal do Daniel (Belo Horizonte) para a Marta (Tallinn, Estônia):
+um minijogo web para celular, um "date" interativo no mercado de Natal da
+Raekoja plats. O link será enviado em 24/12/2026 às 15h de Brasília.
+O plano completo, cena a cena, está em `PLANO.md`.
+
+## Pilha
+- Vite + JavaScript (sem TypeScript, sem framework de UI)
+- Three.js (3D low-poly de brinquedo, câmera de cima a ~45°, neve)
+- nipplejs (joystick)
+- Tone.js (música e efeitos compostos em código)
+- Progresso salvo em `localStorage` (`src/sceneManager.js`)
+- Site estático publicado no Netlify (`npm run build` gera `dist/`)
+
+## Comandos
+- `npm run dev -- --host` servidor de desenvolvimento acessível na rede
+- `npm run build` build de produção em `dist/`
+- `npm run preview -- --host` testar o build
+
+## Regras
+- Celular em pé primeiro, botões grandes (alvo mínimo de 48 px).
+- Carregar em menos de 5 s no 4G: bundle enxuto, sem assets pesados,
+  geometria e texturas geradas em código sempre que possível.
+- Resolução de renderização limitada (pixel ratio no máximo 1.5),
+  sem sombras caras, rodar liso num celular de 3 anos.
+- Todo texto da tela vem de `src/content.js`. Nada de texto fixo nas cenas.
+- Texto na tela em inglês, com toques de estoniano ("Tere",
+  "Tere tulemast Tallinna", "Häid jõule").
+- Os bilhetes (1 a 5), a frase do código de barras e a pergunta final são do
+  Daniel: NUNCA inventar esses textos. Deixar placeholder começando com
+  `TODO:` em `content.js` (a função `isTodo` detecta).
+- Arte, personagens e nomes originais. Nada de asset pago ou de licença
+  incerta.
+- Personagens: Daniel e Marta, fofinhos, cabeça grande, casaco, cachecol e
+  gorro. Os prints em `ref/avatars/` servem só de referência de cabelo, pele,
+  roupa e traços; recriar do zero em 3D. Não copiar a arte do Bitmoji.
+  `ref/` nunca entra no build (não importar de `src/`, não mover para `public/`).
+- Música: caixinha de música de "O Tannenbaum" (domínio público) composta em
+  código com Tone.js. Nenhuma música gravada de terceiros.
+- Página com noindex (`<meta name="robots">`, `public/robots.txt`,
+  `public/_headers`). Nenhum dado pessoal (telefone, e-mail) no código.
+- Uma etapa por vez. No fim de cada etapa: rodar o build, dizer como testar
+  no celular e propor um commit.
+- Falar com o Daniel em português.
+
+## Estrutura
+```
+index.html, CLAUDE.md, PLANO.md
+src/
+  main.js         ponto de entrada
+  content.js      todos os textos e datas
+  sceneManager.js ordem das cenas e progresso
+  ui/             botões, cartões, HUD
+  scenes/         uma cena por arquivo
+  world/          praça, construções, personagens, neve
+  audio/          música e efeitos (Tone.js)
+public/photos/    fotos achadas pelo mapa
+public/notes/     imagens dos bilhetes, se houver
+ref/avatars/      referências (fora do build)
+```
+
+## Etapas
+- [x] 0 Projeto Vite, content.js, CLAUDE.md, tela azul-noite com neve
+- [ ] 1 Máquina de cenas, abertura e convite
+- [ ] 2 Avatares
+- [ ] 3 Embarque, voo e pouso
+- [ ] 4 Praça e caminhada
+- [ ] 5 Paradas e bilhetes
+- [ ] 6 Pista de gelo e mirante
+- [ ] 7 Pergunta final e tela final
+- [ ] 8 Música e sons
+- [ ] 9 Personalização, extras e acabamento
+- [ ] 10 Publicar no Netlify
