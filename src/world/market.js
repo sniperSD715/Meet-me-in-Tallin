@@ -283,8 +283,7 @@ export function createTree({ height = 13 } = {}) {
     const rr = treeRadius(y, height) * 0.98;
     lights.push([Math.sin(a) * rr, y, Math.cos(a) * rr]);
   }
-  // Lâmpadas simples: o brilho que pisca por cima esconde as facetas.
-  bulbs(c, lights, [0xffd58a, 0xfff1c9, 0xffc46b, 0xffe7a8], 0);
+  bulbs(c, lights, [0xffd58a, 0xfff1c9, 0xffc46b, 0xffe7a8], 1);
 
   // Festão dourado em espiral (no sentido contrário ao das luzes).
   const garland = [];
@@ -378,6 +377,20 @@ export function createTree({ height = 13 } = {}) {
   group.add(ballMesh);
 
   // Luzes que cintilam: pontos com brilho, cada um no seu ritmo (um desenho só).
+  // Acender a árvore (parada 9): as luzes acendem de baixo para cima até litY.
+  const lit = { value: height + 3 };
+  const sparkle = { value: 1 };
+  group.traverse((o) => {
+    if (o.isMesh && o.material.isMeshBasicMaterial && o.material.vertexColors) {
+      o.material.onBeforeCompile = (sh) => {
+        sh.uniforms.litY = lit;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vY;\nuniform float litY;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.16, 1.0, smoothstep(litY + 0.2, litY - 0.6, vY));');
+      };
+    }
+  });
   const TW = 420;
   const tpos = new Float32Array(TW * 3);
   const tcol = new Float32Array(TW * 3);
@@ -396,15 +409,15 @@ export function createTree({ height = 13 } = {}) {
   tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3));
   tg.setAttribute('phase', new THREE.BufferAttribute(tph, 1));
   const twMat = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, scale: { value: 400 }, map: { value: glowTex } },
+    uniforms: { time: { value: 0 }, scale: { value: 400 }, map: { value: glowTex }, litY: lit, sparkle },
     vertexShader: `
       attribute vec3 color; attribute float phase;
-      uniform float time; uniform float scale;
+      uniform float time; uniform float scale; uniform float litY; uniform float sparkle;
       varying vec3 vC; varying float vA;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float tw = 0.5 + 0.5 * sin(time * (1.5 + phase * 2.0) + phase * 6.2831);
-        vA = 0.35 + 0.65 * tw * tw;
+        vA = (0.35 + 0.65 * tw * tw) * sparkle * smoothstep(litY + 0.2, litY - 0.6, position.y);
         vC = color;
         gl_PointSize = 0.42 * scale * (0.6 + 0.6 * tw) / -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -420,13 +433,24 @@ export function createTree({ height = 13 } = {}) {
   group.add(twinkles);
 
   const size = new THREE.Vector2();
+  const starOn = { value: 1 };
   group.userData.update = (t, renderer) => {
     twMat.uniforms.time.value = t;
     if (renderer) twMat.uniforms.scale.value = renderer.getDrawingBufferSize(size).y * 0.5;
     star.rotation.y = t * 0.6;
-    halo.material.opacity = 0.7 + 0.15 * Math.sin(t * 2.2);
-    halo.scale.setScalar(4.6 + 0.5 * Math.sin(t * 1.7));
+    const k = starOn.value;
+    star.material.emissiveIntensity = 0.15 + 1.45 * k;
+    halo.visible = k > 0.01;
+    halo.material.opacity = (0.7 + 0.15 * Math.sin(t * 2.2)) * k;
+    halo.scale.setScalar((4.6 + 0.5 * Math.sin(t * 1.7)) * (0.4 + 0.6 * k));
   };
+  // lit: 0 (apagada) a 1 (acesa até a estrela); sparkle: luzes que cintilam.
+  group.userData.setLit = (v) => {
+    lit.value = -0.5 + v * (height + 1.5);
+    starOn.value = THREE.MathUtils.clamp((v - 0.9) / 0.1, 0, 1);
+  };
+  group.userData.setSparkle = (v) => (sparkle.value = v);
+  group.userData.height = height;
   return group;
 }
 
@@ -550,6 +574,7 @@ export function createCarousel() {
     }
     h.position.set(Math.sin(a) * (R - 0.6), 1.3, Math.cos(a) * (R - 0.6));
     h.rotation.y = a + Math.PI / 2;
+    h.scale.setScalar(1.35);
     rotor.add(h);
     horses.push(h);
   }
@@ -557,9 +582,10 @@ export function createCarousel() {
   group.add(base, rotor);
   return {
     group,
+    horses,
     update(dt, t, speed = 0.4) {
       rotor.rotation.y += dt * speed;
-      horses.forEach((h, i) => (h.position.y = 1.3 + Math.sin(t * 2 + i * 1.3) * 0.25));
+      horses.forEach((h, i) => (h.position.y = 1.15 + Math.sin(t * 2 + i * 1.3) * 0.2));
     },
   };
 }

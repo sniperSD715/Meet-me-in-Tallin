@@ -142,10 +142,22 @@ export const content = {
     photoFound: 'You found a photo!',
   },
 
+  // Bilhetes e álbum "Our notes" (os textos dos bilhetes ficam em cada parada).
+  notes: {
+    label: 'Note',
+    keep: 'Keep',
+    saved: 'Saved in Our notes',
+    albumButton: 'Our notes',
+    albumIcon: '✉',
+    close: 'Close',
+    stops: ['Glögi', 'Piparkoogid', 'The tree', 'Harju ice rink', 'Toompea'],
+  },
+
   // 7. Barraca de glögi
   glogi: {
     title: 'Glögi',
     hint: 'Tap to sit down',
+    toastHint: 'Tap to clink your mugs',
     cheers: 'Terviseks!',
     note: 'TODO: bilhete 1 (Daniel escreve)',
   },
@@ -153,14 +165,18 @@ export const content = {
   // 8. Barraca de piparkoogid
   gingerbread: {
     title: 'Piparkoogid',
+    give: 'A gingerbread heart, just for you',
     hint: 'Draw on the cookie with your finger',
+    clear: 'Start over',
     done: 'Done',
+    after: 'Too pretty to eat',
     note: 'TODO: bilhete 2 (Daniel escreve)',
   },
 
   // 9. Árvore
   tree: {
     hint: 'Tap to light the tree',
+    continue: 'Continue',
     cardTitle: 'Since 1441',
     cardText:
       'A Christmas tree has stood in Tallinn Town Hall Square since 1441, ' +
@@ -173,6 +189,8 @@ export const content = {
     hint: 'Hop on for a ride?',
     ride: 'Ride',
     skip: 'Maybe later',
+    whee: 'Wheee!',
+    back: 'Back to the market',
   },
 
   // 11. Pista de gelo da rua Harju

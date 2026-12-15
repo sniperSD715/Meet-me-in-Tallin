@@ -30,6 +30,19 @@ export function createAvatar(name) {
     av,
     anim,
     play: (n) => anim.play(n),
+    // Senta com o quadril na altura y do mundo (o avatar com os pés em y = 0).
+    sit(seatY) {
+      anim.setSeat(seatY / (av.bodyScale ?? 1));
+      anim.play('sit');
+    },
+    // Prende um objeto na mão ('L' | 'R'), no tamanho do mundo.
+    holdItem(side, obj, offset = [0, -0.07, 0.04]) {
+      const hand = av.rig.bones[`hand_${side}`];
+      obj.scale.setScalar(1 / (av.bodyScale ?? 1));
+      obj.position.set(...offset.map((v) => v / (av.bodyScale ?? 1)));
+      hand.add(obj);
+      return obj;
+    },
     update(dt, t) {
       anim.update(dt, t);
       group.updateMatrixWorld(true);
@@ -96,6 +109,14 @@ export function createCouple() {
     },
     get mode() {
       return mode;
+    },
+    // Os dois sentados lado a lado (banco); seatY = altura do assento.
+    sit(seatY) {
+      mode = 'sit';
+      for (const a of [marta, daniel]) {
+        a.anim.setWalking(false);
+        a.sit(seatY);
+      }
     },
     // 'idle' | 'walk' | 'hold' (parados de mãos dadas) | 'holdWalk' | 'wave' | 'cheer' | 'signature'
     play(name) {

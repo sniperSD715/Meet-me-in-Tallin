@@ -10,6 +10,10 @@ import { createBoarding } from './scenes/boarding.js';
 import { createFlight } from './scenes/flight.js';
 import { createLanding } from './scenes/landing.js';
 import { createSquare } from './scenes/square.js';
+import { createGlogi } from './scenes/glogi.js';
+import { createGingerbread } from './scenes/gingerbread.js';
+import { createTree } from './scenes/tree.js';
+import { createCarousel } from './scenes/carousel.js';
 
 const stage = createStage(document.getElementById('app'));
 const ui = document.getElementById('ui');
@@ -26,6 +30,10 @@ const manager = new SceneManager({ stage, ui, content })
   .register('flight', createFlight)
   .register('landing', createLanding)
   .register('square', createSquare)
+  .register('glogi', createGlogi)
+  .register('gingerbread', createGingerbread)
+  .register('tree', createTree)
+  .register('carousel', createCarousel)
   .register(FALLBACK, createComingSoon)
   .register('avatars', createAvatars); // vitrine de desenvolvimento
 

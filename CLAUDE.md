@@ -135,6 +135,21 @@ O plano completo, cena a cena, está em `PLANO.md`.
   Praça inteira ~245 chamadas de desenho e ~320k triângulos.
   `?fps` mostra FPS, chamadas e triângulos; em DEV `__squareDebug.go(x, z, yaw, pitch)`
   teleporta o casal e `__squareStats` dá os triângulos por camada.
+- `world/marketSet.js`: o cenário inteiro do mercado (`createMarketSet`), usado
+  pela praça e pelas paradas. `scenes/stopKit.js`: base das paradas (cenário
+  sem público, casal, câmera com `shot(pos, alvo)`, `waitTap`, `say` balão,
+  `pop` texto grande, botão do álbum; `window.__stopKit` em DEV).
+- Paradas (etapa 5): `glogi` (sentam no banco, canecas com vapor, brinde
+  "Terviseks!", bilhete 1), `gingerbread` (Daniel entrega o coração, ela decora
+  com o dedo num canvas que vira a textura do biscoito 3D, bilhete 2), `tree`
+  (árvore apagada, "Tap to light the tree" acende de baixo para cima com
+  `tree.userData.setLit/setSparkle`, volta da câmera, cartão 1441, bilhete 3) e
+  `carousel` (opcional, Ride / Maybe later, montados nos cavalinhos). Todas
+  voltam para a praça. Na praça a árvore só fica completa depois da parada 9.
+- Bilhetes e álbum: `ui/notes.js` (`showNote` com Keep e sininho, `openAlbum`,
+  `createAlbumButton`). Ids guardados em `progress.notes`; bilhete vazio é pulado.
+- Avatares: gestos `sit` (banco/cavalinho; `setSeat`, `setCup`, `setAstride`) e
+  `present` (mostra o que tem na mão); `avatar.holdItem(lado, objeto)`.
 - Botões que fogem (`.runaway`) vão para a raiz `#ui`: um ancestral com
   animação de transform quebra o `position: fixed`.
 
@@ -160,7 +175,7 @@ ref/avatars/      referências (fora do build)
 - [x] 2 Avatares
 - [x] 3 Embarque, voo e pouso
 - [x] 4 Praça e caminhada
-- [ ] 5 Paradas e bilhetes
+- [x] 5 Paradas e bilhetes
 - [ ] 6 Pista de gelo e mirante
 - [ ] 7 Pergunta final e tela final
 - [ ] 8 Música e sons

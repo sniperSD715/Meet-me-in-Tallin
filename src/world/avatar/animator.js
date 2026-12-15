@@ -5,7 +5,7 @@ import { spring } from './rig.js';
 // Cada gesto devolve rotações por osso + expressão do rosto + mãos; o animador
 // mistura os gestos ativos pelo peso (que sobe/desce em ~0,3 s).
 
-const BODY = ['idle', 'walk', 'wave', 'cheer', 'signature', 'hold'];
+const BODY = ['idle', 'walk', 'wave', 'cheer', 'signature', 'hold', 'sit', 'present'];
 
 function relaxed(t, sway = 1) {
   const br = Math.sin(t * 1.7);
@@ -82,6 +82,57 @@ const CLIPS = {
     return { rot: r, hipsY: 0.07 * hop, face: { open: 1, brow: 0.9 }, hands: { L: [1.1, 0, 1], R: [1.1, 0, 1] } };
   },
 
+  // Sentado (banco do glögi, cavalinho do carrossel). s.seatDrop abaixa o
+  // quadril até o assento; s.cup = 'L' | 'R' segura uma caneca/biscoito com
+  // essa mão; s.toast (0..1) levanta a caneca para o brinde.
+  sit: (t, s) => {
+    const r = relaxed(t, 0.25);
+    r.hips = [0, 0, 0];
+    r.spine = [0.06 + 0.01 * Math.sin(t * 1.7), 0, 0];
+    r.thigh_L = [-1.5, 0, -0.08];
+    r.thigh_R = [-1.5, 0, 0.08];
+    r.shin_L = [1.45 + 0.05 * Math.sin(t * 1.1), 0, 0];
+    r.shin_R = [1.45 + 0.05 * Math.sin(t * 1.3 + 1), 0, 0];
+    r.foot_L = [0.05, 0, 0];
+    r.foot_R = [0.05, 0, 0];
+    if (s.astride) {
+      // Montado (cavalinho do carrossel): pernas abertas dos dois lados.
+      r.thigh_L = [-0.95, 0, -0.42];
+      r.thigh_R = [-0.95, 0, 0.42];
+      r.shin_L = [1.05, 0, 0.1];
+      r.shin_R = [1.05, 0, -0.1];
+    }
+    // Mãos no colo.
+    r.arm_L = [-0.45, 0, -0.18];
+    r.arm_R = [-0.45, 0, 0.18];
+    r.forearm_L = [-0.75, 0, 0.15];
+    r.forearm_R = [-0.75, 0, -0.15];
+    const hands = { L: [0.45], R: [0.45] };
+    if (s.cup) {
+      const side = s.cup;
+      const sg = side === 'L' ? 1 : -1;
+      const k = s.toast ?? 0;
+      r[`arm_${side}`] = [-0.55 - 0.6 * k, -0.15 * sg * k, sg * (-0.12 - 0.45 * k)];
+      r[`forearm_${side}`] = [-1.45 + 0.45 * k, 0, sg * 0.35 * k];
+      r[`hand_${side}`] = [0.2, 0, 0];
+      hands[side] = [0.9, 0, 0.7];
+      r.head = [0.05 - 0.1 * k, -sg * 0.25 * k, 0];
+    }
+    return { rot: r, hipsY: s.seatDrop ?? -0.45, face: { open: 0.6 + 0.4 * (s.toast ?? 0), brow: 0.25 }, hands };
+  },
+
+  // Em pé, mostrando o que tem na mão s.cup ('L' | 'R') na frente do peito.
+  present: (t, s) => {
+    const r = relaxed(t, 0.3);
+    const side = s.cup ?? 'R';
+    const sg = side === 'L' ? 1 : -1;
+    r[`arm_${side}`] = [-0.75, 0, sg * -0.25];
+    r[`forearm_${side}`] = [-1.35, 0, sg * 0.25];
+    r[`hand_${side}`] = [0.1, 0, 0];
+    r.head = [0.12, -sg * 0.12, sg * 0.06];
+    return { rot: r, face: { open: 1, brow: 0.6, squint: 0.2 }, hands: { [side]: [0.9, 0, 0.7], [side === 'L' ? 'R' : 'L']: [0.35] } };
+  },
+
   hold: (t, s) => {
     // O braço de dentro é resolvido por cinemática inversa no casal.
     const r = s.walking ? CLIPS.walk(t, s).rot : relaxed(t, 0.6);
@@ -140,6 +191,17 @@ export function createAnimator(av) {
     },
     play(name) {
       current = BODY.includes(name) ? name : 'idle';
+    },
+    // Pose sentada: altura do assento (no espaço do esqueleto) e caneca.
+    setSeat(seatY) {
+      state.seatDrop = seatY - hipsRest.y;
+    },
+    setAstride(on) {
+      state.astride = on;
+    },
+    setCup(side, toast = 0) {
+      state.cup = side;
+      state.toast = toast;
     },
     setWalking(on, speed = 1) {
       state.walking = on;

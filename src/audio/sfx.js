@@ -38,6 +38,10 @@ export const sfx = {
   },
   full: () => play(['G6', 'C7', 'E7', 'G7'], 0.08),
   land: () => play(['E6', 'G6', 'C7'], 0.14),
+  // Sininho de guardar o bilhete.
+  keep: () => play(['G6', 'C7', 'E7', 'G7', 'C8'], 0.06),
+  clink: () => play(['E7', 'B7', 'E7'], 0.05),
+  light: () => play(['C6', 'E6', 'G6', 'C7', 'E7', 'G7', 'C8'], 0.16),
 };
 
 // Vibração curta (Android; o iPhone ignora).
