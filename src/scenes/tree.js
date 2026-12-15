@@ -21,12 +21,16 @@ export function createTree(ctx) {
   tree.userData.setLit(0);
   tree.userData.setSparkle(0);
 
-  couple.group.position.set(0, 0, 4.9);
-  couple.group.rotation.y = Math.PI; // de frente para a árvore
-  kit.shot(new THREE.Vector3(1.2, 1.7, 9.6), new THREE.Vector3(0, 3.6, 0), { snap: true });
+  // Os dois chegam pelo corredor leste (do lado sul fica o carrossel, que
+  // não deve aparecer). A câmera fica atrás deles, perto.
+  couple.group.position.set(4.9, 0, 0.6);
+  couple.group.rotation.y = -Math.PI / 2; // de frente para a árvore
+  const CAM_SIDE = new THREE.Vector3(10.6, 2.0, 1.8);
+  kit.shot(new THREE.Vector3(9.4, 1.7, 1.6), new THREE.Vector3(0, 3.4, 0), { snap: true });
 
   let lighting = -1; // tempo desde o toque (-1 = ainda apagada)
   let orbit = -1;
+  let crane = -1;
   const sparkles = createSparkles(90, 0xffe08a);
   kit.group.add(sparkles.points);
 
@@ -36,8 +40,7 @@ export function createTree(ctx) {
     sfx.light();
     buzz([20]);
     lighting = 0;
-    // A câmera sobe acompanhando as luzes.
-    kit.shot(new THREE.Vector3(1.0, 2.6, 14.2), new THREE.Vector3(0, 7.2, 0), { speed: 0.5 });
+    // A câmera inclina para cima acompanhando as luzes (ver update).
     await kit.wait(LIGHT_TIME * 1000 + 300);
     sparkles.burst(new THREE.Vector3(0, H + 0.85, 0));
     sfx.full();
@@ -45,7 +48,11 @@ export function createTree(ctx) {
     await kit.wait(1600);
     couple.play('hold');
     orbit = 0;
-    await kit.wait(2500);
+    await kit.wait(7000);
+    // Grua: a câmera sobe e mostra a árvore de cima, com as barracas em volta.
+    orbit = -1;
+    crane = 0;
+    await kit.wait(5200);
     await card();
     await showNote({ ui, content, progress: manager.progress, id: 'tree' });
     kit.album.refresh();
@@ -76,14 +83,24 @@ export function createTree(ctx) {
         const k = Math.min(1, lighting / LIGHT_TIME);
         tree.userData.setLit(k * k * (3 - 2 * k) * 0.97 + 0.03 * k);
         tree.userData.setSparkle(Math.min(1, Math.max(0, (lighting - 0.6) / (LIGHT_TIME * 0.6))));
+        if (orbit < 0) kit.shot(CAM_SIDE, new THREE.Vector3(0, 2.5 + 8 * k, 0), { speed: 1.2 });
       }
       if (orbit >= 0) {
         // Volta lenta em torno da árvore, olhando para o meio dela.
         orbit += dt;
         // Raio pequeno: o corredor entre a árvore e as barracas.
-        const a = orbit * 0.25;
-        const r = 6.4;
-        kit.shot(new THREE.Vector3(Math.sin(a) * r, 1.9, Math.cos(a) * r), new THREE.Vector3(0, 6.8, 0), { speed: 0.9 });
+        // Começa do lado leste (onde a câmera já está) e gira devagar.
+        const a = Math.PI / 2 + orbit * 0.25;
+        const r = 7.6;
+        kit.shot(new THREE.Vector3(Math.sin(a) * r, 2.3, Math.cos(a) * r), new THREE.Vector3(0, 7.2, 0), { speed: 0.9 });
+      }
+      if (crane >= 0) {
+        crane += dt;
+        const k = Math.min(1, crane / 4.5);
+        const e = k * k * (3 - 2 * k);
+        const a = Math.PI / 2 + 7 * 0.25 + crane * 0.08;
+        const r = 7.6 + e * 5;
+        kit.shot(new THREE.Vector3(Math.sin(a) * r, 2.3 + e * 21, Math.cos(a) * r), new THREE.Vector3(0, 7.2 - e * 5.4, 0), { speed: 1.4 });
       }
       sparkles.update(dt);
       kit.update(dt, t);

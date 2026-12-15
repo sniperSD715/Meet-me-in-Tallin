@@ -597,7 +597,7 @@ export function createCarousel() {
     const a = (i / 6) * Math.PI * 2;
     const h = new THREE.Group();
     h.add(new THREE.Mesh(horseGeo, horseMat), new THREE.Mesh(maneGeo, goldMat), new THREE.Mesh(saddleGeo, redMat));
-    h.position.set(Math.sin(a) * (R - 0.6), 1.3, Math.cos(a) * (R - 0.6));
+    h.position.set(Math.sin(a) * (R - 0.6), 1.58, Math.cos(a) * (R - 0.6));
     h.rotation.y = a; // de lado, olhando para a frente do giro
     h.scale.setScalar(1.35);
     rotor.add(h);
@@ -610,7 +610,8 @@ export function createCarousel() {
     horses,
     update(dt, t, speed = 0.4) {
       rotor.rotation.y += dt * speed;
-      horses.forEach((h, i) => (h.position.y = 1.15 + Math.sin(t * 2 + i * 1.3) * 0.2));
+      // Sobem e descem sem as patas encostarem no piso (topo do piso em 0,35).
+      horses.forEach((h, i) => (h.position.y = 1.58 + Math.sin(t * 2 + i * 1.3) * 0.16));
     },
   };
 }

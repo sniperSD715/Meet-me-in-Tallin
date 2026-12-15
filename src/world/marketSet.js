@@ -4,6 +4,7 @@ import { createTownHall, createTree, createStalls, createCarousel, createSantaHo
 import { STALLS, STALL_LAYOUT } from './stallsConfig.js';
 import { createStallProps } from './stallProps.js';
 import { createVendors } from './vendors.js';
+import { createSnowDecor } from './snowDecor.js';
 
 // Cenário completo do mercado de Natal na praça da Prefeitura, usado pela
 // caminhada (square) e pelas paradas (glogi, gingerbread, tree, carousel),
@@ -140,6 +141,8 @@ export function createMarketSet(content, { crowd: crowdCount = 34 } = {}) {
   // No fim do corredor central, longe das barracas.
   carousel.group.position.set(0, 0, 14.2);
   group.add(carousel.group);
+  // Neve espalhada (montinhos e manchas no chão).
+  group.add(createSnowDecor(stalls, built.matrices, carousel.group.position));
   const santa = createSantaHouse();
   santa.position.set(-13.5, 0, 12.6);
   santa.rotation.y = Math.PI;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createStopKit, createMug, createSteam } from './stopKit.js';
+import { solveTwoBone } from '../world/avatar/rig.js';
 import { showNote } from '../ui/notes.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
@@ -23,7 +24,8 @@ export function createGlogi(ctx) {
   const bench = stallPoint('glogi', 0, 0, 1.75);
   const standAt = stallPoint('glogi', 0, 0, 3.4);
 
-  // Canecas (aparecem nas mãos de dentro: a esquerda dela, a direita dele).
+  // Canecas: os dois seguram com a mão direita; no brinde as canecas se
+  // encontram na frente, entre os dois (braços por cinemática inversa).
   const mugM = createMug(0xc8283c);
   const mugD = createMug(0xf5f1e8);
   const steamM = createSteam();
@@ -39,6 +41,35 @@ export function createGlogi(ctx) {
   const front = (d, h) => bench.clone().addScaledVector(out, d).add(new THREE.Vector3(0, h, 0));
   kit.shot(front(6.2, 2.6).addScaledVector(side, 1.6), stallPoint('glogi', 0, 1.3, 0.8), { snap: true });
 
+  // Braço direito de cada um: caneca no colo (toast 0) ou no brinde (toast 1).
+  const sM = new THREE.Vector3();
+  const sD = new THREE.Vector3();
+  const tgt = new THREE.Vector3();
+  const rest = new THREE.Vector3();
+  const pole = new THREE.Vector3();
+  const DOWN = new THREE.Vector3(0, -1, 0);
+  function armsIK(t) {
+    const bm = couple.marta.rig.bones;
+    const bd = couple.daniel.rig.bones;
+    bm.arm_R.getWorldPosition(sM);
+    bd.arm_R.getWorldPosition(sD);
+    // Ponto do brinde: no meio dos dois (entre os peitos), à frente, na altura dos ombros.
+    const cM = bm.chest.getWorldPosition(new THREE.Vector3());
+    const cD = bd.chest.getWorldPosition(new THREE.Vector3());
+    const mid = cM.lerp(cD, 0.5).addScaledVector(out, 0.42);
+    mid.y = (sM.y + sD.y) / 2 - 0.08;
+    const sip = 0.01 * Math.sin(t * 1.3);
+    for (const [b, sh, dir] of [[bm, sM, 1], [bd, sD, -1]]) {
+      rest.copy(sh).addScaledVector(out, 0.3).addScaledVector(DOWN, 0.3 + sip).addScaledVector(side, 0.06 * dir);
+      // As canecas encostam (não entram uma na outra): cada uma fica de um lado.
+      tgt.copy(mid).addScaledVector(side, -0.085 * dir);
+      tgt.lerpVectors(rest, tgt, toast);
+      pole.copy(sh).addScaledVector(DOWN, 0.5).addScaledVector(out, -0.15).addScaledVector(side, -0.25 * dir);
+      solveTwoBone(b.arm_R, b.forearm_R, b.hand_R, tgt, pole);
+      b.hand_R.rotation.set(0, 0, 0);
+    }
+  }
+
   async function run() {
     kit.showTitle(c.title);
     await kit.wait(600);
@@ -50,9 +81,9 @@ export function createGlogi(ctx) {
     couple.sit(SEAT_Y);
     kit.shot(front(2.9, 1.25).addScaledVector(side, 0.55), front(0.2, 0.95), { speed: 1.2 });
     await kit.wait(1300);
-    couple.marta.holdItem('L', mugM, [0.01, -0.09, 0.05]);
-    couple.daniel.holdItem('R', mugD, [-0.01, -0.09, 0.05]);
-    couple.marta.anim.setCup('L', 0);
+    couple.marta.holdItem('R', mugM, [0, -0.09, 0.05]);
+    couple.daniel.holdItem('R', mugD, [0, -0.09, 0.05]);
+    couple.marta.anim.setCup('R', 0);
     couple.daniel.anim.setCup('R', 0);
     steamM.points.visible = steamD.points.visible = true;
     sfx.open();
@@ -80,10 +111,11 @@ export function createGlogi(ctx) {
     update(dt, t) {
       toast += (toastWant - toast) * Math.min(1, dt * 7);
       if (couple.mode === 'sit' && mugM.parent) {
-        couple.marta.anim.setCup('L', toast);
+        couple.marta.anim.setCup('R', toast);
         couple.daniel.anim.setCup('R', toast);
       }
       kit.update(dt, t);
+      if (mugM.parent) armsIK(t);
       // A caneca fica sempre em pé (a mão gira, a caneca não).
       for (const [mug, yawOff] of [[mugM, 0.4], [mugD, -0.4]]) {
         if (!mug.parent) continue;

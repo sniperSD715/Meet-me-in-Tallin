@@ -153,6 +153,12 @@ O plano completo, cena a cena, está em `PLANO.md`.
 - Câmera da praça com zoom: botões +/−, pinça com dois dedos no lado direito,
   roda do mouse e teclas +/− (`progress.camDist`).
 - Modelos prontos para trocar os feitos em código: lista em `ref/MODELOS_3D.md`.
+- Glögi: os dois seguram a caneca com a mão DIREITA; o brinde é por
+  cinemática inversa (`armsIK` em glogi.js) e as canecas ficam sempre em pé.
+- Parada da árvore: os dois chegam pelo corredor leste (o carrossel fica ao sul),
+  a câmera acompanha as luzes subindo, dá a volta e termina num take de cima (grua).
+- `world/snowDecor.js`: montinhos de neve (instanciados) e manchas de neve no chão.
+  Praça ~255 chamadas de desenho e ~350k triângulos.
 - Bilhetes e álbum: `ui/notes.js` (`showNote` com Keep e sininho, `openAlbum`,
   `createAlbumButton`). Ids guardados em `progress.notes`; bilhete vazio é pulado.
 - Avatares: gestos `sit` (banco/cavalinho; `setSeat`, `setCup`, `setAstride`) e
