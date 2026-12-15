@@ -137,7 +137,8 @@ export function createMarketSet(content, { crowd: crowdCount = 34 } = {}) {
   stageTent.position.set(4.5, 0, -11.6);
   group.add(stageTent);
   const carousel = createCarousel();
-  carousel.group.position.set(13, 0, 11.6);
+  // No fim do corredor central, longe das barracas.
+  carousel.group.position.set(0, 0, 14.2);
   group.add(carousel.group);
   const santa = createSantaHouse();
   santa.position.set(-13.5, 0, 12.6);

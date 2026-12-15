@@ -7,7 +7,7 @@ import { sfx, buzz } from '../audio/sfx.js';
 // Maybe later. Na volta, cada um monta num cavalinho, o carrossel acelera e
 // a câmera acompanha de fora. Sem bilhete, só alegria. Depois, praça.
 
-const SADDLE_Y = 0.26; // topo da sela no cavalinho
+const SADDLE_Y = 0.3; // topo da sela no cavalinho
 const SEAT_Y = 0.62; // altura do quadril do avatar sentado (pés em y = 0)
 const RIDE_TIME = 11;
 
@@ -19,11 +19,11 @@ export function createCarousel(ctx) {
   const car = set.carousel;
   const center = car.group.position.clone();
 
-  // O carrossel fica atrás da fileira B: os dois chegam pelo lado leste,
-  // e a câmera fica entre o carrossel e as casas (sul e leste).
-  couple.group.position.set(center.x + 3.6, 0, center.z + 0.6);
-  couple.group.rotation.y = -Math.PI / 2; // de frente para o carrossel
-  kit.shot(new THREE.Vector3(center.x + 6.6, 2.5, center.z + 3.6), new THREE.Vector3(center.x, 1.9, center.z), { snap: true });
+  // O carrossel fica no fim do corredor central: os dois chegam pelo norte
+  // (lado da árvore) e a câmera fica no corredor, sem barracas no caminho.
+  couple.group.position.set(center.x + 0.5, 0, center.z - 3.9);
+  couple.group.rotation.y = 0; // de frente para o carrossel
+  kit.shot(new THREE.Vector3(center.x - 2.2, 2.6, center.z - 9.5), new THREE.Vector3(center.x, 1.9, center.z), { snap: true });
 
   let ride = -1;
   let speed = 0.4;
@@ -103,7 +103,7 @@ export function createCarousel(ctx) {
         ride += dt;
         speed += (1.1 - speed) * Math.min(1, dt * 0.8);
         // A câmera gira devagar em volta, de fora.
-        const a = 0.9 + 0.4 * Math.sin(ride * 0.22);
+        const a = Math.PI + 0.35 * Math.sin(ride * 0.22);
         // Olha para a borda mais próxima, por onde os dois passam a cada volta.
         kit.shot(new THREE.Vector3(center.x + Math.sin(a) * 7, 2.2, center.z + Math.cos(a) * 7), new THREE.Vector3(center.x + Math.sin(a) * 2, 1.6, center.z + Math.cos(a) * 2), { speed: 1.5 });
       } else {

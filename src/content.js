@@ -140,6 +140,15 @@ export const content = {
       santa: "Santa's cottage",
     },
     photoFound: 'You found a photo!',
+    // Repetir uma parada já feita (aparece ao chegar perto dela de novo).
+    replay: {
+      glogi: 'Another glögi?',
+      gingerbread: 'Decorate another cookie?',
+      tree: 'Light the tree again?',
+      carousel: 'Ride the carousel',
+    },
+    zoomIn: '+',
+    zoomOut: '−',
   },
 
   // Bilhetes e álbum "Our notes" (os textos dos bilhetes ficam em cada parada).

@@ -435,3 +435,17 @@ html, body {
 .cookie-canvas { width: min(78vw, 340px); height: min(78vw, 340px); touch-action: none; cursor: crosshair; }
 .cookie-panel .row { display: flex; gap: 12px; }
 .ask { display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; }
+.zoom-btns {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 12;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.zoom-btn {
+  width: 48px; height: 48px; border-radius: 50%; border: 0; pointer-events: auto; cursor: pointer;
+  background: #fffaf0e6; color: #3a2416; font: 800 26px/1 system-ui, sans-serif; box-shadow: 0 4px 12px #0004;
+}
+.zoom-btn:active { transform: scale(0.92); }
+.replay-btn {
+  position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 110px); transform: translateX(-50%);
+  z-index: 12; pointer-events: auto; white-space: nowrap; transition: opacity 0.3s ease;
+}
+.replay-btn.hidden-soft { transform: translateX(-50%) translateY(8px); }

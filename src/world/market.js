@@ -13,8 +13,9 @@ const EXTRA = {
   arch: () => new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0x5a3b18, emissiveIntensity: 0.5, roughness: 0.9 }),
   plank: () => new THREE.MeshStandardMaterial({ color: 0x8a5a36, roughness: 0.85 }),
   plankDark: () => new THREE.MeshStandardMaterial({ color: 0x5e3b22, roughness: 0.85 }),
-  pine: () => new THREE.MeshStandardMaterial({ color: 0x1d5a40, roughness: 0.8 }),
-  pineDark: () => new THREE.MeshStandardMaterial({ color: 0x154632, roughness: 0.8 }),
+  // Dupla face: vista de baixo, a árvore não fica oca.
+  pine: () => new THREE.MeshStandardMaterial({ color: 0x1d5a40, roughness: 0.8, side: THREE.DoubleSide }),
+  pineDark: () => new THREE.MeshStandardMaterial({ color: 0x154632, roughness: 0.8, side: THREE.DoubleSide }),
   santaRed: () => new THREE.MeshStandardMaterial({ color: 0xb8212c, roughness: 0.7 }),
   cream: () => new THREE.MeshStandardMaterial({ color: 0xf3e6c8, roughness: 0.8 }),
   bulbs: () => new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -263,6 +264,9 @@ function bowGeometry(s = 1) {
 export function createTree({ height = 13 } = {}) {
   const c = marketCollector();
   box(c, 'plankDark', 0.7, 1.4, 0.7, 0, 0.7, 0);
+  // Tronco que sobe por dentro até perto do topo, e a "parte de baixo" de
+  // cada camada (galhos escuros), para quem olha a árvore de baixo.
+  c.add('plankDark', new THREE.CylinderGeometry(0.12, 0.38, height - 1.5, 10), at(0, (height - 1.5) / 2 + 0.6, 0));
   const tiers = 11;
   const lights = [];
   for (let i = 0; i < tiers; i++) {
@@ -271,6 +275,8 @@ export function createTree({ height = 13 } = {}) {
     const y = 1.2 + k * (height - 2.8);
     const h = height / tiers + 1.5;
     c.add(i % 2 ? 'pineDark' : 'pine', branchTier(r, h, i * 1.7), at(0, y + h / 2, 0, i * 0.37));
+    // Fundo da camada: cone raso e escuro do tronco até a borda.
+    c.add('pineDark', new THREE.ConeGeometry(r * 0.98, h * 0.45, 20, 1, true), at(0, y + h * 0.225 - 0.05, 0, i));
     // Neve nas pontas de cima de cada camada.
     c.add('snow', new THREE.ConeGeometry(r * 0.42, h * 0.22, 14, 1, true), at(0, y + h * 0.9, 0, i));
   }
@@ -554,26 +560,45 @@ export function createCarousel() {
     box(hc, 'gold', 0.06, 3.2, 0.06, x, 1.9, z);
   }
   rotor.add(hc.build());
-  const horseMat = new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.5 });
-  const saddle = new THREE.MeshStandardMaterial({ color: 0xc8283c, roughness: 0.5 });
+  // Cavalinho de carrossel (frente em +x): corpo, pescoço erguido, cabeça,
+  // orelhas, crina e rabo dourados, sela vermelha e patas empinadas.
+  const horseMat = new THREE.MeshStandardMaterial({ color: 0xf7f2e8, roughness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8b84a, roughness: 0.3, metalness: 0.5 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xc8283c, roughness: 0.5 });
+  const T = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+    g = g.index ? g.toNonIndexed() : g;
+    g.deleteAttribute('uv');
+    return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
+  };
+  const leg = (x, z, up) => {
+    // Coxa + canela; as da frente dobradas (empinando).
+    const parts = [T(new THREE.CapsuleGeometry(0.055, 0.26, 3, 8), x, -0.27, z, 0, 0, up ? 0.9 : 0.15)];
+    parts.push(up ? T(new THREE.CapsuleGeometry(0.045, 0.2, 3, 8), x + 0.2, -0.38, z, 0, 0, -0.6) : T(new THREE.CapsuleGeometry(0.045, 0.22, 3, 8), x - 0.02, -0.55, z));
+    return parts;
+  };
+  const horseGeo = mergeGeometries([
+    T(new THREE.CapsuleGeometry(0.2, 0.5, 6, 14), 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 0.85),
+    T(new THREE.CapsuleGeometry(0.11, 0.3, 4, 10), 0.36, 0.24, 0, 0, 0, -0.55),
+    T(new THREE.CapsuleGeometry(0.09, 0.2, 4, 10), 0.53, 0.42, 0, 0, 0, Math.PI / 2 + 0.35),
+    T(new THREE.ConeGeometry(0.03, 0.09, 6), 0.47, 0.57, 0.045, 0.2),
+    T(new THREE.ConeGeometry(0.03, 0.09, 6), 0.47, 0.57, -0.045, -0.2),
+    ...leg(0.25, 0.09, true), ...leg(0.25, -0.09, true), ...leg(-0.25, 0.09, false), ...leg(-0.25, -0.09, false),
+  ]);
+  const maneGeo = mergeGeometries([
+    ...[0, 1, 2, 3, 4].map((i) => T(new THREE.SphereGeometry(0.06, 8, 6), 0.27 + i * 0.055, 0.24 + i * 0.075, 0, 0, 0, 0, 0.8, 1, 0.6)),
+    T(new THREE.CapsuleGeometry(0.05, 0.28, 3, 8), -0.42, -0.08, 0, 0, 0, -0.5),
+    T(new THREE.TorusGeometry(0.05, 0.012, 6, 12), 0.55, 0.36, 0.085, 0, 0, 0),
+  ]);
+  const saddleGeo = mergeGeometries([
+    T(new THREE.CylinderGeometry(0.19, 0.19, 0.3, 14, 1, false, 0, Math.PI), 0, 0.13, 0, Math.PI / 2, 0, 0, 1, 1, 0.55),
+    T(new THREE.BoxGeometry(0.06, 0.24, 0.42), 0.02, 0.02, 0, 0, 0, 0),
+  ]);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const h = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.6, 4, 10), horseMat);
-    body.rotation.z = Math.PI / 2;
-    const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.32, 4, 8), horseMat);
-    head.position.set(0.45, 0.3, 0);
-    head.rotation.z = -0.6;
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.36), saddle);
-    seat.position.y = 0.22;
-    h.add(body, head, seat);
-    for (const lx of [-0.25, 0.25]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), horseMat);
-      leg.position.set(lx, -0.35, 0);
-      h.add(leg);
-    }
+    h.add(new THREE.Mesh(horseGeo, horseMat), new THREE.Mesh(maneGeo, goldMat), new THREE.Mesh(saddleGeo, redMat));
     h.position.set(Math.sin(a) * (R - 0.6), 1.3, Math.cos(a) * (R - 0.6));
-    h.rotation.y = a + Math.PI / 2;
+    h.rotation.y = a; // de lado, olhando para a frente do giro
     h.scale.setScalar(1.35);
     rotor.add(h);
     horses.push(h);

@@ -20,7 +20,7 @@ const GOAL_POS = {
   glogi: [-10.6, 0.5],
   gingerbread: [10.6, 0.5],
   tree: [0, 4.8],
-  carousel: [13, 7.6],
+  carousel: [0, 10.2],
   rink: [-18, 12],
   viewpoint: [-18, -9],
 };
@@ -50,7 +50,7 @@ export function createSquare({ stage, ui, manager, content }) {
   // Obstáculos (círculos no chão). O centro da barraca fica um pouco atrás da frente.
   const colliders = [
     [0, 0, 3.4],
-    [13, 11.6, 3.1],
+    [0, 14.2, 3.1],
     [-13.5, 13.4, 2.2],
     [4.5, -11.6, 3.2],
     ...stalls.map((s) => [s.x - Math.sin(s.ry) * 1.1, s.z - Math.cos(s.ry) * 1.1, 1.9]),
@@ -58,7 +58,10 @@ export function createSquare({ stage, ui, manager, content }) {
 
   // ---------- os dois ----------
   const couple = createCouple();
-  const start = step > 0 ? GOAL_POS[GOALS[step - 1]] : [0, 10.5];
+  // Volta de uma parada repetida: começa na frente dela.
+  const back = progress.returnTo;
+  delete progress.returnTo;
+  const start = back ? GOAL_POS[back] : step > 0 ? GOAL_POS[GOALS[step - 1]] : [0, 10.5];
   const pos = new THREE.Vector3(start[0], 0, start[1]);
   couple.group.position.copy(pos);
   group.add(couple.group);
@@ -71,15 +74,23 @@ export function createSquare({ stage, ui, manager, content }) {
   let yaw = 0;
   let pitch = 0.75;
   let yawVel = 0;
-  const DIST = 11.5;
+  // Distância da câmera: o jogador aproxima/afasta (botões, pinça, roda).
+  const DIST_MIN = 4.2;
+  const DIST_MAX = 17;
+  let dist = progress.camDist ?? 11.5;
+  let distWant = dist;
+  const zoomBy = (k) => {
+    distWant = THREE.MathUtils.clamp(distWant * k, DIST_MIN, DIST_MAX);
+    progress.camDist = distWant;
+  };
   const camTarget = new THREE.Vector3();
   const camPos = new THREE.Vector3();
   function placeCamera(snap, dt = 1) {
     const look = pos.clone().add(new THREE.Vector3(-Math.sin(yaw) * 2.5, 1.3, -Math.cos(yaw) * 2.5));
     const want = new THREE.Vector3(
-      pos.x + Math.sin(yaw) * Math.cos(pitch) * DIST,
-      1.3 + Math.sin(pitch) * DIST,
-      pos.z + Math.cos(yaw) * Math.cos(pitch) * DIST,
+      pos.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      1.3 + Math.sin(pitch) * dist,
+      pos.z + Math.cos(yaw) * Math.cos(pitch) * dist,
     );
     // Se a câmera sairia da praça (entraria nas casas), chega mais perto pelo mesmo raio.
     const dir = want.clone().sub(look);
@@ -177,12 +188,32 @@ export function createSquare({ stage, ui, manager, content }) {
   };
   // Arrastar no lado direito gira a câmera.
   let looking = null;
+  // Dois dedos no lado direito: pinça para aproximar/afastar.
+  const touches = new Map();
+  let pinch = 0;
+  const pinchDist = () => {
+    const [a, b] = [...touches.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
   const lookDown = (e) => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      pinch = pinchDist();
+      looking = null;
+      return;
+    }
     looking = { id: e.pointerId, x: e.clientX, y: e.clientY };
     lookZone.setPointerCapture?.(e.pointerId);
     hint2.classList.add('hidden-soft');
   };
   const lookMove = (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2 && pinch) {
+      const d = pinchDist();
+      if (d > 10) zoomBy(pinch / d);
+      pinch = d;
+      return;
+    }
     if (!looking || e.pointerId !== looking.id) return;
     const dx = e.clientX - looking.x;
     const dy = e.clientY - looking.y;
@@ -193,8 +224,17 @@ export function createSquare({ stage, ui, manager, content }) {
     pitch = THREE.MathUtils.clamp(pitch + dy * 0.005, 0.28, 1.05);
   };
   const lookUp = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = 0;
     if (looking && e.pointerId === looking.id) looking = null;
   };
+  const onWheel = (e) => zoomBy(1 + THREE.MathUtils.clamp(e.deltaY, -100, 100) * 0.0015);
+  const zoomBtns = h(
+    'div',
+    { class: 'zoom-btns' },
+    h('button', { class: 'zoom-btn', type: 'button', 'aria-label': c.zoomIn, onclick: () => zoomBy(0.75) }, c.zoomIn),
+    h('button', { class: 'zoom-btn', type: 'button', 'aria-label': c.zoomOut, onclick: () => zoomBy(1 / 0.75) }, c.zoomOut),
+  );
   let arrived = false;
   let timers = [];
 
@@ -305,6 +345,34 @@ export function createSquare({ stage, ui, manager, content }) {
 
   const album = createAlbumButton({ ui, content, progress, onOpen: () => { input.x = input.y = 0; } });
 
+  // ---------- repetir paradas já feitas ----------
+  const REPLAYABLE = ['glogi', 'gingerbread', 'tree', 'carousel'];
+  const doneStops = REPLAYABLE.filter((id) => GOALS.indexOf(id) < (progress.squareStep ?? 0) && !targets.includes(id));
+  // Ao voltar de uma parada, o botão só aparece depois de se afastar um pouco.
+  const armed = Object.fromEntries(doneStops.map((id) => [id, !(start[0] === GOAL_POS[id][0] && start[1] === GOAL_POS[id][1])]));
+  const replayBtn = h('button', { class: 'btn small replay-btn hidden-soft', type: 'button' });
+  let replayId = null;
+  replayBtn.addEventListener('click', () => {
+    if (!replayId || arrived) return;
+    arrived = true;
+    sfx.yes();
+    progress.returnTo = replayId;
+    saveProgress(progress);
+    manager.go(replayId);
+  });
+  function updateReplay() {
+    let found = null;
+    for (const id of doneStops) {
+      const d = Math.hypot(pos.x - GOAL_POS[id][0], pos.z - GOAL_POS[id][1]);
+      if (d > 3) armed[id] = true;
+      if (armed[id] && d < 1.8) found = id;
+    }
+    if (found === replayId) return;
+    replayId = found;
+    if (found) replayBtn.textContent = c.replay[found];
+    replayBtn.classList.toggle('hidden-soft', !found);
+  }
+
   // ---------- medidor de FPS (?fps) para testar no celular ----------
   const showFps = new URLSearchParams(location.search).has('fps');
   const fpsBox = showFps ? h('div', { class: 'fps-meter' }) : null;
@@ -334,7 +402,7 @@ export function createSquare({ stage, ui, manager, content }) {
 
   return {
     enter() {
-      ui.append(screen, joyZone, lookZone, bubble, photoCard, album.el);
+      ui.append(screen, joyZone, lookZone, zoomBtns, replayBtn, bubble, photoCard, album.el);
       if (fpsBox) ui.append(fpsBox);
       joy = nipplejs.create({ zone: joyZone, mode: 'dynamic', color: '#fff6e6', size: 120, threshold: 0.05 });
       joy.on('move', (evt, data) => {
@@ -353,6 +421,7 @@ export function createSquare({ stage, ui, manager, content }) {
       lookZone.addEventListener('pointermove', lookMove);
       lookZone.addEventListener('pointerup', lookUp);
       lookZone.addEventListener('pointercancel', lookUp);
+      window.addEventListener('wheel', onWheel, { passive: true });
       window.addEventListener('keydown', onKey);
       window.addEventListener('keyup', onKey);
       stage.scene.add(group);
@@ -365,6 +434,11 @@ export function createSquare({ stage, ui, manager, content }) {
       // Q/E giram a câmera no computador; o giro do dedo continua um pouquinho (inércia).
       if (keys.has('KeyQ')) yaw += dt * 1.6;
       if (keys.has('KeyE')) yaw -= dt * 1.6;
+      if (keys.has('Equal') || keys.has('NumpadAdd')) zoomBy(1 - dt);
+      if (keys.has('Minus') || keys.has('NumpadSubtract')) zoomBy(1 + dt);
+      dist += (distWant - dist) * Math.min(1, dt * 6);
+      // De perto aparecem os detalhes pequenos dos avatares.
+      couple.setFar(dist > 8);
       if (!looking) {
         yaw += yawVel;
         yawVel *= Math.pow(0.02, dt);
@@ -411,6 +485,7 @@ export function createSquare({ stage, ui, manager, content }) {
       set.update(dt, t, stage.camera, stage.renderer);
       updatePhotos(t);
       updateBubble();
+      updateReplay();
       updateFps(dt);
       updatePath(t);
       markers.forEach((m, i) => {
@@ -431,6 +506,7 @@ export function createSquare({ stage, ui, manager, content }) {
       joy?.destroy();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
+      window.removeEventListener('wheel', onWheel);
       disposeGroup(group);
     },
   };

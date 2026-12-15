@@ -146,6 +146,13 @@ O plano completo, cena a cena, está em `PLANO.md`.
   `tree.userData.setLit/setSparkle`, volta da câmera, cartão 1441, bilhete 3) e
   `carousel` (opcional, Ride / Maybe later, montados nos cavalinhos). Todas
   voltam para a praça. Na praça a árvore só fica completa depois da parada 9.
+  Paradas feitas podem ser repetidas: perto delas na praça aparece um botão
+  (`content.square.replay`); `progress.returnTo` devolve o casal ao lugar.
+- Carrossel no fim do corredor central (0, 14.2), longe das barracas; cavalinhos
+  de lado, olhando para a frente do giro.
+- Câmera da praça com zoom: botões +/−, pinça com dois dedos no lado direito,
+  roda do mouse e teclas +/− (`progress.camDist`).
+- Modelos prontos para trocar os feitos em código: lista em `ref/MODELOS_3D.md`.
 - Bilhetes e álbum: `ui/notes.js` (`showNote` com Keep e sininho, `openAlbum`,
   `createAlbumButton`). Ids guardados em `progress.notes`; bilhete vazio é pulado.
 - Avatares: gestos `sit` (banco/cavalinho; `setSeat`, `setCup`, `setAstride`) e

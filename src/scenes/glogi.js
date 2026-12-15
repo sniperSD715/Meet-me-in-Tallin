@@ -8,6 +8,9 @@ import { sfx, buzz } from '../audio/sfx.js';
 // o bilhete 1. Depois voltam para a praça.
 
 const SEAT_Y = 0.55;
+const UP = new THREE.Vector3(0, 1, 0);
+const qParent = new THREE.Quaternion();
+const qWant = new THREE.Quaternion();
 
 export function createGlogi(ctx) {
   const { content, manager, ui } = ctx;
@@ -81,6 +84,13 @@ export function createGlogi(ctx) {
         couple.daniel.anim.setCup('R', toast);
       }
       kit.update(dt, t);
+      // A caneca fica sempre em pé (a mão gira, a caneca não).
+      for (const [mug, yawOff] of [[mugM, 0.4], [mugD, -0.4]]) {
+        if (!mug.parent) continue;
+        mug.parent.getWorldQuaternion(qParent);
+        qWant.setFromAxisAngle(UP, ry + yawOff + (toast * yawOff) * -2);
+        mug.quaternion.copy(qParent.invert().multiply(qWant));
+      }
       if (steamM.points.visible) {
         steamM.update(t, mugM);
         steamD.update(t + 0.5, mugD);
