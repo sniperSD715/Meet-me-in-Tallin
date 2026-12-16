@@ -153,6 +153,7 @@ O plano completo, cena a cena, está em `PLANO.md`.
 - Câmera da praça com zoom: botões +/−, pinça com dois dedos no lado direito,
   roda do mouse e teclas +/− (`progress.camDist`).
 - Modelos prontos para trocar os feitos em código: lista em `ref/MODELOS_3D.md`.
+  Geração com IA (Tripo CLI): regras do agente de modelos em `AGENTS.md`.
 - Glögi: os dois seguram a caneca com a mão DIREITA; o brinde é por
   cinemática inversa (`armsIK` em glogi.js) e as canecas ficam sempre em pé.
 - Parada da árvore: os dois chegam pelo corredor leste (o carrossel fica ao sul),
