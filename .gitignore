@@ -5,7 +5,7 @@ dist
 .netlify
 
 # Prints de referência (Bitmoji): ficam só no computador, nunca no git nem no build
-ref/avatars/*.png
-ref/avatars/*.jpg
-ref/avatars/*.jpeg
-ref/avatars/*.webp
+ref/avatars/**/*.png
+ref/avatars/**/*.jpg
+ref/avatars/**/*.jpeg
+ref/avatars/**/*.webp
